@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   final FirebaseAuth? _auth;
@@ -7,6 +8,9 @@ class AuthService {
 
   // Digunakan untuk simulasi status login pada widget test.
   final Stream<User?>? _authStateChangesOverride;
+
+  // GoogleSignIn menggunakan singleton dan hanya diinisialisasi sekali.
+  static Future<void>? _googleSignInInitialization;
 
   AuthService({
     FirebaseAuth? auth,
@@ -32,7 +36,14 @@ class AuthService {
   // Mengambil pengguna yang sedang login.
   User? get currentUser => _firebaseAuth.currentUser;
 
-  // Registrasi pengguna baru.
+  // Inisialisasi Google Sign-In satu kali.
+  Future<void> _initializeGoogleSignIn() async {
+    _googleSignInInitialization ??= GoogleSignIn.instance.initialize();
+
+    await _googleSignInInitialization;
+  }
+
+  // Registrasi menggunakan email dan password.
   Future<void> register({
     required String nama,
     required String email,
@@ -54,7 +65,6 @@ class AuthService {
     try {
       await user.updateDisplayName(nama.trim());
 
-      // Menyimpan profil ke Cloud Firestore.
       await _database.collection('users').doc(user.uid).set({
         'uid': user.uid,
         'nama': nama.trim(),
@@ -81,9 +91,87 @@ class AuthService {
     );
   }
 
-  // Logout pengguna.
+  // Login menggunakan akun Google dan Firebase Authentication.
+  Future<void> signInWithGoogle() async {
+    await _initializeGoogleSignIn();
+
+    // Menampilkan pemilihan akun Google.
+    final googleUser = await GoogleSignIn.instance.authenticate();
+
+    // Mengambil Google ID Token.
+    final googleAuthentication = googleUser.authentication;
+
+    final idToken = googleAuthentication.idToken;
+
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Google ID Token tidak ditemukan.',
+      );
+    }
+
+    // Mengubah Google ID Token menjadi kredensial Firebase.
+    final googleCredential = GoogleAuthProvider.credential(idToken: idToken);
+
+    // Login atau membuat akun Firebase Authentication.
+    final userCredential = await _firebaseAuth.signInWithCredential(
+      googleCredential,
+    );
+
+    final user = userCredential.user;
+
+    if (user == null) {
+      throw Exception('Login Google gagal.');
+    }
+
+    // Mengambil nama pengguna dari akun Google.
+    final displayName = (user.displayName ?? '').trim().isNotEmpty
+        ? user.displayName!.trim()
+        : (googleUser.displayName ?? '').trim();
+
+    final nama = displayName.isEmpty ? 'Pengguna' : displayName;
+
+    // Memperbarui nama profil Firebase apabila belum tersedia.
+    if ((user.displayName ?? '').trim().isEmpty && displayName.isNotEmpty) {
+      await user.updateDisplayName(displayName);
+    }
+
+    // Menyimpan profil ke Firestore berdasarkan UID Firebase.
+    final userRef = _database.collection('users').doc(user.uid);
+
+    final existingProfile = await userRef.get();
+
+    final profileData = <String, dynamic>{
+      'uid': user.uid,
+      'nama': nama,
+      'email': user.email ?? googleUser.email,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    // createdAt hanya ditambahkan untuk pengguna baru.
+    if (!existingProfile.exists) {
+      profileData['createdAt'] = FieldValue.serverTimestamp();
+    }
+
+    await userRef.set(profileData, SetOptions(merge: true));
+  }
+
+  // Logout pengguna dari Firebase dan Google.
   Future<void> logout() async {
     await _firebaseAuth.signOut();
+
+    // Keluar dari sesi Google apabila Google Sign-In
+    // sebelumnya sudah pernah diinisialisasi.
+    final initialization = _googleSignInInitialization;
+
+    if (initialization != null) {
+      try {
+        await initialization;
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Firebase sudah berhasil mengakhiri sesi pengguna.
+      }
+    }
   }
 
   // Mengambil Firebase ID Token berbentuk JWT.
@@ -110,8 +198,27 @@ class AuthService {
     return document.data();
   }
 
-  // Mengubah error Firebase menjadi pesan yang mudah dipahami.
+  // Mengubah error menjadi pesan yang mudah dipahami.
   static String errorMessage(Object error) {
+    if (error is GoogleSignInException) {
+      switch (error.code) {
+        case GoogleSignInExceptionCode.canceled:
+          return 'Login Google dibatalkan.';
+
+        case GoogleSignInExceptionCode.clientConfigurationError:
+          return 'Konfigurasi Google Sign-In belum benar. Periksa Firebase dan OAuth.';
+
+        case GoogleSignInExceptionCode.providerConfigurationError:
+          return 'Layanan Google Sign-In tidak tersedia atau belum dikonfigurasi.';
+
+        case GoogleSignInExceptionCode.uiUnavailable:
+          return 'Tampilan login Google tidak dapat dibuka.';
+
+        default:
+          return 'Login Google gagal. Silakan coba kembali.';
+      }
+    }
+
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'email-already-in-use':
@@ -126,7 +233,10 @@ class AuthService {
         case 'user-not-found':
         case 'wrong-password':
         case 'invalid-credential':
-          return 'Email atau password yang dimasukkan salah.';
+          return 'Email, password, atau kredensial yang dimasukkan tidak valid.';
+
+        case 'account-exists-with-different-credential':
+          return 'Email sudah terdaftar menggunakan metode login lain.';
 
         case 'user-disabled':
           return 'Akun ini telah dinonaktifkan.';
@@ -138,7 +248,7 @@ class AuthService {
           return 'Tidak dapat terhubung. Periksa koneksi internet.';
 
         case 'operation-not-allowed':
-          return 'Login Email/Password belum diaktifkan di Firebase.';
+          return 'Metode login belum diaktifkan di Firebase.';
 
         default:
           return 'Autentikasi gagal. Silakan coba kembali.';

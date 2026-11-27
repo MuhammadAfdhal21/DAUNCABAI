@@ -1,7 +1,7 @@
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 import '../services/history_service.dart';
 
@@ -12,14 +12,38 @@ class HistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (historyService.currentUserId == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Riwayat Deteksi'), centerTitle: true),
+        body: const Center(child: Text('Silakan login untuk melihat riwayat.')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Deteksi'), centerTitle: true),
-      body: ValueListenableBuilder<Box<Map>>(
-        valueListenable: historyService.listenable,
-        builder: (context, box, child) {
-          final keys = box.keys.toList().reversed.toList();
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: historyService.watchHistory(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Gagal memuat riwayat: ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
 
-          if (keys.isEmpty) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final documents = snapshot.data?.docs ?? [];
+
+          if (documents.isEmpty) {
             return const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -32,7 +56,7 @@ class HistoryPage extends StatelessWidget {
                   ),
                   SizedBox(height: 5),
                   Text(
-                    'Hasil deteksi akan tersimpan di sini.',
+                    'Hasil deteksi akan tersimpan di akun kamu.',
                     style: TextStyle(color: Colors.grey),
                   ),
                 ],
@@ -42,18 +66,14 @@ class HistoryPage extends StatelessWidget {
 
           return ListView.builder(
             padding: const EdgeInsets.all(12),
-            itemCount: keys.length,
+            itemCount: documents.length,
             itemBuilder: (context, index) {
-              final key = keys[index] as int;
-              final rawData = box.get(key);
+              final document = documents[index];
+              final data = document.data();
 
-              if (rawData == null) {
-                return const SizedBox.shrink();
-              }
+              final historyId = document.id;
 
-              final data = Map<String, dynamic>.from(rawData);
-
-              final imagePath = data['imagePath']?.toString() ?? '';
+              final imagePath = historyService.getLocalImagePath(historyId);
 
               final disease =
                   data['diseaseLabel']?.toString() ?? 'Tidak diketahui';
@@ -62,94 +82,112 @@ class HistoryPage extends StatelessWidget {
 
               final confidence = data['diseaseConfidence']?.toString() ?? '-';
 
-              final createdAt = DateTime.tryParse(
-                data['createdAt']?.toString() ?? '',
+              final createdAt = _parseDate(
+                data['createdAt'],
+                data['createdAtLocal'],
               );
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(10),
+
                   leading: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: imagePath.isEmpty
-                        ? const Icon(Icons.image_not_supported, size: 55)
-                        : Image.file(
-                            File(imagePath),
-                            width: 65,
-                            height: 65,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const SizedBox(
-                                width: 65,
-                                height: 65,
-                                child: Icon(Icons.broken_image),
-                              );
-                            },
-                          ),
+                    child: _buildLocalImage(imagePath, 65, 65),
                   ),
+
                   title: Text(
                     disease,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
+
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 5),
                       Text('Keparahan: $severity'),
                       Text('Confidence: $confidence'),
+
                       if (createdAt != null)
                         Text(
                           'Tanggal: ${createdAt.day}-'
                           '${createdAt.month}-${createdAt.year}',
                         ),
+
+                      if (imagePath == null)
+                        const Text(
+                          'Foto tidak tersedia di perangkat ini.',
+                          style: TextStyle(color: Colors.orange, fontSize: 11),
+                        ),
                     ],
                   ),
+
                   isThreeLine: true,
+
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {
-                      if (value == 'delete') {
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (dialogContext) {
-                            return AlertDialog(
-                              title: const Text('Hapus Riwayat'),
-                              content: const Text(
-                                'Apakah kamu yakin ingin menghapus '
-                                'riwayat deteksi ini?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(dialogContext, false);
-                                  },
-                                  child: const Text('Batal'),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(dialogContext, true);
-                                  },
-                                  child: const Text('Hapus'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
+                      if (value != 'delete') return;
 
-                        if (confirmed == true) {
-                          await historyService.deleteAt(key);
-                        }
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) {
+                          return AlertDialog(
+                            title: const Text('Hapus Riwayat'),
+                            content: const Text(
+                              'Apakah kamu yakin ingin '
+                              'menghapus riwayat deteksi ini?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext, false);
+                                },
+                                child: const Text('Batal'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext, true);
+                                },
+                                child: const Text('Hapus'),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+
+                      if (confirmed != true) return;
+
+                      try {
+                        await historyService.deleteAt(historyId);
+
+                        if (!context.mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Riwayat berhasil dihapus.'),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Gagal menghapus riwayat: $e'),
+                          ),
+                        );
                       }
                     },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
                         value: 'delete',
                         child: Text('Hapus riwayat'),
                       ),
                     ],
                   ),
+
                   onTap: () {
-                    _showDetail(context, data);
+                    _showDetail(context, data, imagePath);
                   },
                 ),
               );
@@ -160,14 +198,58 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
-  void _showDetail(BuildContext context, Map<String, dynamic> data) {
-    final imagePath = data['imagePath']?.toString() ?? '';
+  DateTime? _parseDate(dynamic timestamp, dynamic localDate) {
+    if (timestamp is Timestamp) {
+      return timestamp.toDate();
+    }
+
+    if (timestamp is DateTime) {
+      return timestamp;
+    }
+
+    return DateTime.tryParse(localDate?.toString() ?? '');
+  }
+
+  Widget _buildLocalImage(String? imagePath, double width, double height) {
+    if (imagePath == null || imagePath.isEmpty) {
+      return _imagePlaceholder(width, height);
+    }
+
+    return Image.file(
+      File(imagePath),
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return _imagePlaceholder(width, height);
+      },
+    );
+  }
+
+  Widget _imagePlaceholder(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.grey.shade200,
+      child: const Icon(
+        Icons.image_not_supported,
+        size: 30,
+        color: Colors.grey,
+      ),
+    );
+  }
+
+  void _showDetail(
+    BuildContext context,
+    Map<String, dynamic> data,
+    String? imagePath,
+  ) {
     final knowledge = data['knowledge'];
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (context) {
+      builder: (bottomContext) {
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -184,15 +266,17 @@ class HistoryPage extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 20),
 
                 const Text(
                   'Detail Hasil Deteksi',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
+
                 const SizedBox(height: 16),
 
-                if (imagePath.isNotEmpty)
+                if (imagePath != null)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.file(
@@ -201,15 +285,19 @@ class HistoryPage extends StatelessWidget {
                       height: 220,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
-                        return const Text('Gambar tidak tersedia');
+                        return _detailImageUnavailable();
                       },
                     ),
-                  ),
+                  )
+                else
+                  _detailImageUnavailable(),
 
                 const SizedBox(height: 16),
 
                 _detailItem('Penyakit', data['diseaseLabel']),
+
                 _detailItem('Confidence', data['diseaseConfidence']),
+
                 _detailItem('Tingkat Keparahan', data['severityLabel']),
 
                 const SizedBox(height: 16),
@@ -218,7 +306,9 @@ class HistoryPage extends StatelessWidget {
                   'Rekomendasi Penanganan',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
+
                 const SizedBox(height: 8),
+
                 Text(
                   data['recommendation']?.toString() ??
                       'Belum ada rekomendasi.',
@@ -226,10 +316,12 @@ class HistoryPage extends StatelessWidget {
 
                 if (knowledge is Map && knowledge.isNotEmpty) ...[
                   const SizedBox(height: 20),
+
                   const Text(
                     'Informasi Knowledge Base',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
+
                   const SizedBox(height: 8),
 
                   ...knowledge.entries.map((entry) {
@@ -246,6 +338,29 @@ class HistoryPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _detailImageUnavailable() {
+    return Container(
+      width: double.infinity,
+      height: 180,
+      color: Colors.grey.shade200,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.image_not_supported, size: 45, color: Colors.grey),
+          SizedBox(height: 10),
+          Text(
+            'Foto hanya tersedia di perangkat tempat '
+            'deteksi dilakukan.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
     );
   }
 

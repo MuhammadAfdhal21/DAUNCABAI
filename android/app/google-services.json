@@ -7,31 +7,25 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:721051072875:android:1c19a587533297e1dc342e",
-        "android_client_info": {
-          "package_name": "com.chilicare.ap"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBum8n5Tmkru3Kb3pv0elbt4y3ap0UOhLk"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:721051072875:android:27eaf2ffceabc62edc342e",
         "android_client_info": {
           "package_name": "com.chilicare.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "721051072875-6q50llrhkhj44ai1520jbspnim1lcol4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.chilicare.app",
+            "certificate_hash": "27a31d606a70d519e57cd4210b90e5d71ef1c96f"
+          }
+        },
+        {
+          "client_id": "721051072875-u1itlset1fs98ldfu4k0u7ff51g85dq2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBum8n5Tmkru3Kb3pv0elbt4y3ap0UOhLk"
@@ -39,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "721051072875-u1itlset1fs98ldfu4k0u7ff51g85dq2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

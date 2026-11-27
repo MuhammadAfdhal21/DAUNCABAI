@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/auth_service.dart';
 import 'register_page.dart';
@@ -22,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
   String? _error;
 
+  // Login menggunakan email dan password.
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -36,7 +38,7 @@ class _LoginPageState extends State<LoginPage> {
         password: _passwordController.text,
       );
 
-      // AuthGate otomatis membuka HomePage setelah login berhasil.
+      // AuthGate otomatis membuka HomePage.
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -52,6 +54,45 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // Login menggunakan Google.
+  Future<void> _loginWithGoogle() async {
+    if (_loading) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      await widget.authService.signInWithGoogle();
+
+      // AuthGate otomatis membuka HomePage
+      // setelah Firebase Authentication berhasil.
+    } on GoogleSignInException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        // Pembatalan pemilihan akun bukan kesalahan.
+        _error = e.code == GoogleSignInExceptionCode.canceled
+            ? null
+            : AuthService.errorMessage(e);
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = AuthService.errorMessage(e);
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  // Membuka halaman registrasi.
   void _openRegister() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -114,6 +155,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 28),
 
+                        // Input email.
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -139,6 +181,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 16),
 
+                        // Input password.
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
@@ -171,6 +214,7 @@ class _LoginPageState extends State<LoginPage> {
                           },
                         ),
 
+                        // Pesan kesalahan.
                         if (_error != null) ...[
                           const SizedBox(height: 14),
                           Text(
@@ -185,6 +229,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 24),
 
+                        // Tombol login email/password.
                         FilledButton(
                           onPressed: _loading ? null : _login,
                           style: FilledButton.styleFrom(
@@ -209,8 +254,75 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                         ),
 
+                        const SizedBox(height: 20),
+
+                        // Pemisah metode login.
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Text(
+                                'ATAU',
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Tombol login Google.
+                        OutlinedButton(
+                          onPressed: _loading ? null : _loginWithGoogle,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black87,
+                            side: BorderSide(color: Colors.grey.shade400),
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'G',
+                                      style: TextStyle(
+                                        fontSize: 23,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF4285F4),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Text(
+                                      'Masuk dengan Google',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+
                         const SizedBox(height: 18),
 
+                        // Navigasi ke halaman pendaftaran.
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

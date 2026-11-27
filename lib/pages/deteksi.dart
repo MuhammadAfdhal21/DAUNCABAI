@@ -36,6 +36,7 @@ class _DeteksiPageState extends State<DeteksiPage> {
   String? _localModelError;
   String? _knowledgeBaseError;
   bool? _recommendationFromGemini;
+  bool _historySaved = false;
 
   late final Future<void> _localModelInitialization;
 
@@ -128,6 +129,7 @@ class _DeteksiPageState extends State<DeteksiPage> {
         _result = null;
         _error = null;
         _recommendationFromGemini = null;
+        _historySaved = false;
       });
     } catch (e) {
       if (!mounted) return;
@@ -146,6 +148,7 @@ class _DeteksiPageState extends State<DeteksiPage> {
       _loading = true;
       _result = null;
       _error = null;
+      _historySaved = false;
     });
 
     try {
@@ -187,7 +190,8 @@ class _DeteksiPageState extends State<DeteksiPage> {
         recommendation: recommendation.text,
       );
 
-      // 4. Menyimpan hasil deteksi ke Hive secara lokal.
+      // 4. Menyimpan hasil deteksi ke Firestore berdasarkan UID.
+      // Foto disalin ke penyimpanan lokal perangkat melalui HistoryService.
       try {
         await widget.history.save(
           imagePath: imageFile.path,
@@ -198,11 +202,15 @@ class _DeteksiPageState extends State<DeteksiPage> {
           knowledge: result.knowledgeBase,
         );
 
-        debugPrint('Riwayat deteksi berhasil disimpan.');
+        _historySaved = true;
+
+        debugPrint('Riwayat berhasil disimpan ke akun Firebase.');
       } catch (historyError, stackTrace) {
-        // Kegagalan menyimpan riwayat tidak membatalkan
-        // hasil prediksi yang sudah berhasil diperoleh.
-        debugPrint('Gagal menyimpan riwayat: $historyError');
+        _historySaved = false;
+
+        // Kegagalan penyimpanan tidak membatalkan hasil deteksi.
+        debugPrint('Gagal menyimpan riwayat ke Firebase: $historyError');
+
         debugPrintStack(stackTrace: stackTrace);
       }
 
@@ -536,19 +544,28 @@ class _DeteksiPageState extends State<DeteksiPage> {
 
         const SizedBox(height: 12),
 
-        // INFORMASI PENYIMPANAN
-        const Card(
+        // INFORMASI PENYIMPANAN RIWAYAT
+        Card(
+          color: _historySaved ? Colors.green.shade50 : Colors.orange.shade50,
           child: Padding(
-            padding: EdgeInsets.all(14),
+            padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(Icons.check_circle_outline, color: Colors.green),
-                SizedBox(width: 10),
+                Icon(
+                  _historySaved ? Icons.cloud_done : Icons.cloud_off,
+                  color: _historySaved ? Colors.green : Colors.orange,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Hasil deteksi telah diproses. '
-                    'Riwayat disimpan secara lokal di perangkat.',
-                    style: TextStyle(fontSize: 13),
+                    _historySaved
+                        ? 'Informasi riwayat berhasil disimpan '
+                              'ke akun Firebase. Foto disimpan '
+                              'secara lokal pada perangkat ini.'
+                        : 'Deteksi berhasil, tetapi riwayat belum '
+                              'berhasil disimpan ke Firebase. '
+                              'Periksa koneksi internet dan akun.',
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
               ],

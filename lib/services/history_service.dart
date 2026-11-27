@@ -1,49 +1,151 @@
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 class HistoryService {
-  static const String boxName = 'chilicare_history';
+  // Box baru untuk indeks foto lokal.
+  // Box lama chilicare_history tetap dipertahankan sebagai arsip.
+  static const String imageBoxName = 'chilicare_history_images_v2';
 
-  late Box<Map> _box;
+  final FirebaseAuth? _auth;
+  final FirebaseFirestore? _firestore;
 
-  // Inisialisasi penyimpanan Hive.
+  late Box<Map> _imageBox;
+
+  bool _initialized = false;
+
+  HistoryService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth,
+      _firestore = firestore;
+
+  FirebaseAuth get _firebaseAuth => _auth ?? FirebaseAuth.instance;
+
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
+
+  String? get currentUserId => _firebaseAuth.currentUser?.uid;
+
+  // Inisialisasi indeks gambar lokal menggunakan Hive.
   Future<void> init() async {
-    if (Hive.isBoxOpen(boxName)) {
-      _box = Hive.box<Map>(boxName);
+    if (Hive.isBoxOpen(imageBoxName)) {
+      _imageBox = Hive.box<Map>(imageBoxName);
     } else {
-      _box = await Hive.openBox<Map>(boxName);
+      _imageBox = await Hive.openBox<Map>(imageBoxName);
     }
+
+    _initialized = true;
   }
 
-  // Memeriksa apakah penyimpanan sudah siap.
-  bool get isInitialized => Hive.isBoxOpen(boxName);
+  bool get isInitialized => _initialized;
 
-  // Memantau perubahan riwayat secara otomatis.
-  ValueListenable<Box<Map>> get listenable {
-    return _box.listenable();
+  // Koleksi riwayat khusus UID pengguna.
+  CollectionReference<Map<String, dynamic>> _historyCollection(String uid) {
+    return _database.collection('users').doc(uid).collection('history');
   }
 
-  // Mengambil seluruh data riwayat.
-  List<Map<String, dynamic>> getAll() {
-    final values = _box.values.map((e) {
-      return Map<String, dynamic>.from(e);
+  // Memantau perubahan riwayat akun secara real-time.
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchHistory() {
+    final uid = currentUserId;
+
+    if (uid == null) {
+      return const Stream.empty();
+    }
+
+    return _historyCollection(
+      uid,
+    ).orderBy('createdAt', descending: true).snapshots();
+  }
+
+  // Mengambil seluruh riwayat akun.
+  Future<List<Map<String, dynamic>>> getAll() async {
+    final uid = currentUserId;
+
+    if (uid == null) {
+      return [];
+    }
+
+    final snapshot = await _historyCollection(
+      uid,
+    ).orderBy('createdAt', descending: true).get();
+
+    return snapshot.docs.map((document) {
+      return {...document.data(), 'id': document.id};
     }).toList();
-
-    values.sort((a, b) {
-      final dateA = DateTime.tryParse(a['createdAt']?.toString() ?? '');
-
-      final dateB = DateTime.tryParse(b['createdAt']?.toString() ?? '');
-
-      return (dateB ?? DateTime(2000)).compareTo(dateA ?? DateTime(2000));
-    });
-
-    return values;
   }
 
-  // Menyimpan hasil deteksi dan gambar ke perangkat.
+  // Mendapatkan lokasi foto lokal berdasarkan UID dan ID riwayat.
+  String? getLocalImagePath(String historyId) {
+    if (!_initialized) {
+      return null;
+    }
+
+    final uid = currentUserId;
+
+    if (uid == null) {
+      return null;
+    }
+
+    final record = _imageBox.get(historyId);
+
+    if (record == null) {
+      return null;
+    }
+
+    // Pastikan gambar memang milik akun yang sedang login.
+    if (record['ownerUid']?.toString() != uid) {
+      return null;
+    }
+
+    final path = record['imagePath']?.toString();
+
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+
+    return path;
+  }
+
+  // Menyalin foto ke direktori permanen perangkat.
+  Future<File> _saveImageLocally({
+    required File source,
+    required String uid,
+    required String historyId,
+  }) async {
+    final directory = await getApplicationDocumentsDirectory();
+
+    final fileName = source.uri.pathSegments.last;
+    final dotIndex = fileName.lastIndexOf('.');
+
+    final extension = dotIndex >= 0
+        ? fileName.substring(dotIndex + 1).toLowerCase()
+        : 'jpg';
+
+    const allowedExtensions = {'jpg', 'jpeg', 'png', 'webp', 'gif'};
+
+    if (!allowedExtensions.contains(extension)) {
+      throw Exception('Format gambar tidak didukung.');
+    }
+
+    final imageDirectory = Directory(
+      '${directory.path}/chilicare_history_images/$uid',
+    );
+
+    if (!await imageDirectory.exists()) {
+      await imageDirectory.create(recursive: true);
+    }
+
+    final savedImage = await source.copy(
+      '${imageDirectory.path}/$historyId.$extension',
+    );
+
+    return savedImage;
+  }
+
+  // Menyimpan informasi hasil deteksi ke Firestore
+  // dan foto ke penyimpanan lokal.
   Future<void> save({
     required String imagePath,
     required String diseaseLabel,
@@ -52,102 +154,137 @@ class HistoryService {
     required String recommendation,
     required Map<String, dynamic> knowledge,
   }) async {
-    if (!isInitialized) {
+    if (!_initialized) {
       throw StateError('HistoryService belum diinisialisasi.');
     }
 
+    final user = _firebaseAuth.currentUser;
+
+    if (user == null) {
+      throw StateError('Pengguna harus login sebelum menyimpan riwayat.');
+    }
+
+    final uid = user.uid;
     final source = File(imagePath);
 
     if (!await source.exists()) {
       throw FileSystemException('File gambar tidak ditemukan.', imagePath);
     }
 
-    // Membuat direktori penyimpanan gambar.
-    final directory = await getApplicationDocumentsDirectory();
+    // Membuat ID dokumen sebelum menyimpan foto.
+    final historyDocument = _historyCollection(uid).doc();
+    final historyId = historyDocument.id;
 
-    final imageDirectory = Directory(
-      '${directory.path}/chilicare_history_images',
-    );
-
-    if (!await imageDirectory.exists()) {
-      await imageDirectory.create(recursive: true);
-    }
-
-    // Mengambil ekstensi file gambar.
-    final fileName = source.uri.pathSegments.last;
-    final dotIndex = fileName.lastIndexOf('.');
-
-    final extension = dotIndex >= 0 ? fileName.substring(dotIndex + 1) : 'jpg';
-
-    // Membuat nama file unik.
-    final timestamp = DateTime.now();
-
-    final savedImage = await source.copy(
-      '${imageDirectory.path}/'
-      '${timestamp.microsecondsSinceEpoch}.$extension',
-    );
+    File? savedImage;
 
     try {
-      // Menyimpan informasi deteksi ke Hive.
-      await _box.add({
-        'createdAt': timestamp.toIso8601String(),
+      // 1. Salin foto ke penyimpanan lokal permanen.
+      savedImage = await _saveImageLocally(
+        source: source,
+        uid: uid,
+        historyId: historyId,
+      );
+
+      // 2. Simpan indeks foto di Hive.
+      await _imageBox.put(historyId, {
+        'ownerUid': uid,
         'imagePath': savedImage.path,
+      });
+
+      // 3. Simpan informasi hasil deteksi ke Firestore.
+      // File gambar tidak diunggah ke Firestore.
+      await historyDocument.set({
+        'ownerUid': uid,
         'diseaseLabel': diseaseLabel,
         'diseaseConfidence': diseaseConfidence,
         'severityLabel': severityLabel,
         'recommendation': recommendation,
         'knowledge': knowledge,
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdAtLocal': DateTime.now().toIso8601String(),
       });
 
-      debugPrint('Riwayat ChiliCare berhasil disimpan.');
+      debugPrint('Riwayat berhasil disimpan untuk UID $uid.');
     } catch (e) {
-      // Menghapus salinan gambar jika penyimpanan Hive gagal.
-      if (await savedImage.exists()) {
-        await savedImage.delete();
-      }
+      // Membersihkan indeks lokal dan salinan foto
+      // apabila penyimpanan Firestore gagal.
+      try {
+        await _imageBox.delete(historyId);
+      } catch (_) {}
 
+      try {
+        if (savedImage != null && await savedImage.exists()) {
+          await savedImage.delete();
+        }
+      } catch (_) {}
+
+      debugPrint('Gagal menyimpan riwayat: $e');
       rethrow;
     }
   }
 
-  // Menghapus riwayat berdasarkan key Hive.
-  Future<void> deleteAt(int key) async {
-    final record = _box.get(key);
+  // Menghapus riwayat milik akun yang sedang login.
+  Future<void> deleteAt(String historyId) async {
+    final uid = currentUserId;
 
-    if (record == null) return;
-
-    final imagePath = record['imagePath']?.toString();
-
-    // Menghapus file gambar.
-    if (imagePath != null && imagePath.isNotEmpty) {
-      final imageFile = File(imagePath);
-
-      if (await imageFile.exists()) {
-        await imageFile.delete();
-      }
+    if (uid == null) {
+      throw StateError('Silakan login untuk menghapus riwayat.');
     }
 
-    // Menghapus data riwayat dari Hive.
-    await _box.delete(key);
+    final documentReference = _historyCollection(uid).doc(historyId);
 
-    debugPrint('Riwayat ChiliCare berhasil dihapus.');
+    final document = await documentReference.get();
+
+    if (document.exists) {
+      final data = document.data()!;
+
+      // Pastikan pemilik dokumen sesuai dengan UID.
+      if (data['ownerUid'] != uid) {
+        throw StateError('Kamu tidak memiliki akses ke riwayat ini.');
+      }
+
+      // Hapus dokumen cloud milik pengguna.
+      await documentReference.delete();
+    }
+
+    // Hapus indeks foto lokal dan file gambar.
+    final localRecord = _imageBox.get(historyId);
+
+    if (localRecord != null && localRecord['ownerUid']?.toString() == uid) {
+      final imagePath = localRecord['imagePath']?.toString();
+
+      if (imagePath != null && imagePath.isNotEmpty) {
+        final imageFile = File(imagePath);
+
+        if (await imageFile.exists()) {
+          await imageFile.delete();
+        }
+      }
+
+      await _imageBox.delete(historyId);
+    }
+
+    debugPrint('Riwayat $historyId berhasil dihapus.');
   }
 
-  // Menghapus seluruh riwayat.
+  // Menghapus seluruh riwayat akun yang sedang login.
   Future<void> clearAll() async {
-    final keys = _box.keys.toList();
+    final uid = currentUserId;
 
-    for (final key in keys) {
-      if (key is int) {
-        await deleteAt(key);
-      }
+    if (uid == null) {
+      throw StateError('Pengguna belum login.');
+    }
+
+    final snapshot = await _historyCollection(uid).get();
+
+    for (final document in snapshot.docs) {
+      await deleteAt(document.id);
     }
   }
 
-  // Menutup penyimpanan Hive.
+  // Hive box tetap terbuka selama aplikasi berjalan.
+  // Jangan menutup box global ketika halaman riwayat ditutup.
   Future<void> close() async {
-    if (Hive.isBoxOpen(boxName)) {
-      await _box.close();
-    }
+    // Tidak ada tindakan.
   }
 }
