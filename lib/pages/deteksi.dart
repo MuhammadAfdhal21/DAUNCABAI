@@ -44,9 +44,7 @@ class _DeteksiPageState extends State<DeteksiPage> {
   void initState() {
     super.initState();
 
-    _gemini = GeminiService(
-      apiKey: const String.fromEnvironment('GEMINI_API_KEY'),
-    );
+    _gemini = GeminiService();
 
     _recommendations = RecommendationService(
       knowledgeBase: _knowledgeBase,
