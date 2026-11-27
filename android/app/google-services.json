@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "721051072875",
+    "project_id": "chilicare-5d4f5",
+    "storage_bucket": "chilicare-5d4f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:721051072875:android:1c19a587533297e1dc342e",
+        "android_client_info": {
+          "package_name": "com.chilicare.ap"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBum8n5Tmkru3Kb3pv0elbt4y3ap0UOhLk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:721051072875:android:27eaf2ffceabc62edc342e",
+        "android_client_info": {
+          "package_name": "com.chilicare.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBum8n5Tmkru3Kb3pv0elbt4y3ap0UOhLk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

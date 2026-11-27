@@ -1,0 +1,68 @@
+[
+  {
+    "label": "Bacterial_Spot",
+    "condition": "Bercak Bakteri pada Daun Cabai",
+    "cause": "Bakteri Xanthomonas campestris pv. vesicatoria.",
+    "symptoms": "Bercak kecil berbentuk bulat dan berair, kemudian menjadi nekrotik. Bagian tengah bercak berwarna cokelat dengan pinggiran pucat. Bercak dapat menyatu dan menyebabkan daun gugur.",
+    "treatment": "Lakukan sanitasi lahan, buang bagian tanaman yang terinfeksi, gunakan bahan tanam sehat, dan hindari penggunaan lahan yang terkontaminasi.",
+    "prevention": "Bersihkan sisa tanaman, gunakan benih sehat, dan lakukan pemantauan tanaman secara rutin.",
+    "limitation": "Gejala bercak bakteri dapat menyerupai penyakit bercak daun lainnya. Konfirmasi patogen memerlukan pemeriksaan lebih lanjut.",
+    "source": "Kementerian Pertanian - Budi Daya Cabai",
+    "source_url": "https://hortikultura.pertanian.go.id/wp-content/uploads/2024/10/Budi-Daya-Cabai-Highres_watermark.pdf"
+  },
+  {
+    "label": "Cercospora_Leaf_Spot",
+    "condition": "Bercak Daun Cercospora",
+    "cause": "Jamur Cercospora capsici.",
+    "symptoms": "Bercak kecil berbentuk bulat dan kering. Bagian tengah bercak berwarna pucat hingga putih dengan tepi lebih gelap. Bercak dapat membesar, menyebabkan daun menguning dan gugur.",
+    "treatment": "Buang daun dan sisa tanaman yang terinfeksi. Gunakan benih atau bibit yang sehat dan lakukan sanitasi lahan.",
+    "prevention": "Gunakan benih bebas patogen, jaga kebersihan lahan, dan pantau kondisi daun secara berkala.",
+    "limitation": "Bercak pada daun dapat disebabkan oleh beberapa jenis patogen sehingga gejala visual saja belum memastikan penyebabnya.",
+    "source": "Kementerian Pertanian - SOP Budidaya Cabai",
+    "source_url": "https://epublikasi.pertanian.go.id/pertanianpress/catalog/download/55/54/763?inline=1"
+  },
+  {
+    "label": "Curl_Virus",
+    "condition": "Gejala Keriting atau Virus Kuning pada Cabai",
+    "cause": "Dapat berkaitan dengan infeksi virus tanaman cabai, termasuk kelompok Begomovirus penyebab virus kuning.",
+    "symptoms": "Daun dapat menguning, tulang daun berubah menjadi kuning terang, daun menggulung ke atas, mengecil, dan tanaman mengalami pertumbuhan kerdil.",
+    "treatment": "Gunakan bibit sehat, lakukan sanitasi lingkungan, cabut dan musnahkan tanaman yang terinfeksi sesuai anjuran, serta lakukan pengelolaan vektor kutu kebul.",
+    "prevention": "Pantau populasi kutu kebul, gunakan bibit sehat, bersihkan gulma inang, dan lakukan pemantauan tanaman secara rutin.",
+    "limitation": "Label Curl_Virus tidak menunjukkan spesies virus tertentu. Identifikasi virus secara pasti membutuhkan pemeriksaan laboratorium.",
+    "source": "Kementerian Pertanian - Pengendalian Virus Kuning pada Tanaman Cabai",
+    "source_url": "https://datanonkom.pertanian.go.id/siperditan/media/artikel/53"
+  },
+  {
+    "label": "Healthy_Leaf",
+    "condition": "Daun Cabai Sehat",
+    "cause": "Tidak ditemukan indikasi penyakit berdasarkan kategori Healthy Leaf pada model.",
+    "symptoms": "Daun memiliki warna hijau yang relatif normal, bentuk daun tidak menunjukkan keriting atau perubahan bentuk yang mencolok, dan tidak tampak bercak penyakit yang jelas.",
+    "treatment": "Tidak memerlukan penanganan penyakit berdasarkan hasil klasifikasi ini. Lanjutkan pemeliharaan tanaman secara baik.",
+    "prevention": "Lakukan penyiraman sesuai kebutuhan, pemupukan berimbang, sanitasi lahan, dan pemeriksaan tanaman secara berkala.",
+    "limitation": "Hasil klasifikasi Healthy Leaf tidak menjamin tanaman bebas dari semua penyakit atau hama.",
+    "source": "Referensi budidaya dan pemeliharaan tanaman cabai",
+    "source_url": "https://repository.pertanian.go.id/items/4d501114-fd56-40de-af30-914978600881"
+  },
+  {
+    "label": "Nutrition_Deficiency",
+    "condition": "Gejala Kekurangan Unsur Hara",
+    "cause": "Dapat berkaitan dengan kekurangan unsur hara seperti nitrogen, fosfor, kalium, atau besi. Penyebab spesifik perlu diperiksa lebih lanjut.",
+    "symptoms": "Kekurangan nitrogen dapat menyebabkan daun kecil dan kuning. Kekurangan fosfor dapat menyebabkan perubahan warna keunguan. Kekurangan kalium dapat menyebabkan tepi daun berwarna cokelat. Kekurangan besi dapat menyebabkan daun muda tidak berkembang menjadi hijau normal.",
+    "treatment": "Periksa kondisi tanah, pH, pola penyiraman, dan kebutuhan nutrisi tanaman. Penentuan pupuk sebaiknya berdasarkan pemeriksaan kondisi tanah atau jaringan tanaman.",
+    "prevention": "Lakukan pemupukan berimbang sesuai kebutuhan tanaman dan perhatikan kondisi media tanam.",
+    "limitation": "Kelas ini tidak menunjukkan unsur hara yang pasti mengalami kekurangan. Gejala kekurangan unsur hara juga dapat menyerupai gangguan penyakit lainnya.",
+    "source": "Kementerian Pertanian - Materi Diagnosis Nutrisi Tanaman",
+    "source_url": "https://data.hortikultura.pertanian.go.id/jica/Materials/Chapter%205/5-9.pdf"
+  },
+  {
+    "label": "Powdery_Mildew",
+    "condition": "Penyakit Embun Tepung",
+    "cause": "Penyakit embun tepung pada tanaman cabai dapat disebabkan oleh jamur Leveillula taurica.",
+    "symptoms": "Muncul pertumbuhan putih seperti tepung terutama pada permukaan bawah daun. Permukaan atas daun dapat menunjukkan bercak kekuningan. Daun dapat menggulung ke atas dan gugur apabila infeksi berkembang.",
+    "treatment": "Lakukan sanitasi tanaman, buang bagian yang terinfeksi sesuai kebutuhan, dan perbaiki sirkulasi udara di sekitar tanaman. Penggunaan fungisida harus mengikuti rekomendasi dan ketentuan setempat.",
+    "prevention": "Lakukan pemantauan daun, jaga sirkulasi udara tanaman, dan bersihkan sisa tanaman yang terinfeksi.",
+    "limitation": "Gejala putih atau kekuningan pada daun belum tentu selalu disebabkan oleh embun tepung. Pemeriksaan bagian bawah daun dan konfirmasi lebih lanjut diperlukan.",
+    "source": "University of California - Agriculture: Pepper Powdery Mildew",
+    "source_url": "https://ipm.ucanr.edu/agriculture/peppers/powdery-mildew/"
+  }
+]
