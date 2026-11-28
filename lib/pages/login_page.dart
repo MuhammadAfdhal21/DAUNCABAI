@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -7,7 +8,10 @@ import 'register_page.dart';
 class LoginPage extends StatefulWidget {
   final AuthService authService;
 
-  const LoginPage({super.key, required this.authService});
+  const LoginPage({
+    super.key,
+    required this.authService,
+  });
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -25,6 +29,8 @@ class _LoginPageState extends State<LoginPage> {
 
   // Login menggunakan email dan password.
   Future<void> _login() async {
+    if (_loading) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -40,11 +46,11 @@ class _LoginPageState extends State<LoginPage> {
 
       // AuthGate otomatis membuka HomePage.
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = AuthService.errorMessage(e);
-        });
-      }
+      if (!mounted) return;
+
+      setState(() {
+        _error = AuthService.errorMessage(e);
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -66,23 +72,21 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await widget.authService.signInWithGoogle();
 
-      // AuthGate otomatis membuka HomePage
-      // setelah Firebase Authentication berhasil.
+      // AuthGate otomatis membuka HomePage.
     } on GoogleSignInException catch (e) {
       if (!mounted) return;
 
       setState(() {
-        // Pembatalan pemilihan akun bukan kesalahan.
         _error = e.code == GoogleSignInExceptionCode.canceled
             ? null
             : AuthService.errorMessage(e);
       });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = AuthService.errorMessage(e);
-        });
-      }
+      if (!mounted) return;
+
+      setState(() {
+        _error = AuthService.errorMessage(e);
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -94,9 +98,13 @@ class _LoginPageState extends State<LoginPage> {
 
   // Membuka halaman registrasi.
   void _openRegister() {
+    if (_loading) return;
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => RegisterPage(authService: widget.authService),
+        builder: (_) => RegisterPage(
+          authService: widget.authService,
+        ),
       ),
     );
   }
@@ -127,10 +135,21 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(
-                          Icons.local_florist,
-                          size: 65,
-                          color: Colors.green.shade700,
+                        // LOGO DAUN CABAI CHILICARE.
+                        Center(
+                          child: Image.asset(
+                            'assets/images/chilicare_leaf_logo.png',
+                            width: 90,
+                            height: 90,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.eco,
+                                size: 65,
+                                color: Colors.green.shade700,
+                              );
+                            },
+                          ),
                         ),
 
                         const SizedBox(height: 12),
@@ -150,12 +169,15 @@ class _LoginPageState extends State<LoginPage> {
                         const Text(
                           'Masuk ke akun ChiliCare',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, color: Colors.black54),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Colors.black54,
+                          ),
                         ),
 
                         const SizedBox(height: 28),
 
-                        // Input email.
+                        // INPUT EMAIL.
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -165,7 +187,8 @@ class _LoginPageState extends State<LoginPage> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
+                            if (value == null ||
+                                value.trim().isEmpty) {
                               return 'Email wajib diisi.';
                             }
 
@@ -181,13 +204,15 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 16),
 
-                        // Input password.
+                        // INPUT PASSWORD.
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
                             labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                            ),
                             border: const OutlineInputBorder(),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -197,7 +222,8 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               onPressed: () {
                                 setState(() {
-                                  _obscurePassword = !_obscurePassword;
+                                  _obscurePassword =
+                                      !_obscurePassword;
                                 });
                               },
                             ),
@@ -214,7 +240,7 @@ class _LoginPageState extends State<LoginPage> {
                           },
                         ),
 
-                        // Pesan kesalahan.
+                        // PESAN ERROR.
                         if (_error != null) ...[
                           const SizedBox(height: 14),
                           Text(
@@ -229,12 +255,14 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 24),
 
-                        // Tombol login email/password.
+                        // TOMBOL LOGIN EMAIL/PASSWORD.
                         FilledButton(
                           onPressed: _loading ? null : _login,
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.green.shade700,
-                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 15,
+                            ),
                           ),
                           child: _loading
                               ? const SizedBox(
@@ -256,10 +284,12 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 20),
 
-                        // Pemisah metode login.
+                        // PEMISAH METODE LOGIN.
                         Row(
                           children: [
-                            const Expanded(child: Divider()),
+                            const Expanded(
+                              child: Divider(),
+                            ),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -272,19 +302,27 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                             ),
-                            const Expanded(child: Divider()),
+                            const Expanded(
+                              child: Divider(),
+                            ),
                           ],
                         ),
 
                         const SizedBox(height: 20),
 
-                        // Tombol login Google.
+                        // LOGIN GOOGLE.
                         OutlinedButton(
-                          onPressed: _loading ? null : _loginWithGoogle,
+                          onPressed: _loading
+                              ? null
+                              : _loginWithGoogle,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.black87,
-                            side: BorderSide(color: Colors.grey.shade400),
-                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            side: BorderSide(
+                              color: Colors.grey.shade400,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 15,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -298,7 +336,8 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 )
                               : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.center,
                                   children: [
                                     const Text(
                                       'G',
@@ -322,13 +361,19 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 18),
 
-                        // Navigasi ke halaman pendaftaran.
+                        // NAVIGASI REGISTRASI.
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Flexible(child: Text('Belum memiliki akun?')),
+                            const Flexible(
+                              child: Text(
+                                'Belum memiliki akun?',
+                              ),
+                            ),
                             TextButton(
-                              onPressed: _loading ? null : _openRegister,
+                              onPressed: _loading
+                                  ? null
+                                  : _openRegister,
                               child: const Text(
                                 'Daftar',
                                 style: TextStyle(

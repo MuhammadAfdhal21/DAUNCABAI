@@ -9,7 +9,7 @@ class AuthService {
   // Digunakan untuk simulasi status login pada widget test.
   final Stream<User?>? _authStateChangesOverride;
 
-  // GoogleSignIn menggunakan singleton dan hanya diinisialisasi sekali.
+  // Google Sign-In hanya diinisialisasi satu kali.
   static Future<void>? _googleSignInInitialization;
 
   AuthService({
@@ -20,10 +20,12 @@ class AuthService {
        _firestore = firestore,
        _authStateChangesOverride = authStateChangesOverride;
 
+  // Firebase Authentication instance.
   FirebaseAuth get _firebaseAuth {
     return _auth ?? FirebaseAuth.instance;
   }
 
+  // Cloud Firestore instance.
   FirebaseFirestore get _database {
     return _firestore ?? FirebaseFirestore.instance;
   }
@@ -34,22 +36,39 @@ class AuthService {
   }
 
   // Mengambil pengguna yang sedang login.
-  User? get currentUser => _firebaseAuth.currentUser;
+  User? get currentUser {
+    return _firebaseAuth.currentUser;
+  }
 
-  // Inisialisasi Google Sign-In satu kali.
+  // ============================================================
+  // GOOGLE SIGN-IN INITIALIZATION
+  // ============================================================
+
   Future<void> _initializeGoogleSignIn() async {
     _googleSignInInitialization ??= GoogleSignIn.instance.initialize();
 
     await _googleSignInInitialization;
   }
 
-  // Registrasi menggunakan email dan password.
+  // ============================================================
+  // REGISTER EMAIL & PASSWORD
+  // ============================================================
+
   Future<void> register({
     required String nama,
     required String email,
     required String password,
   }) async {
+    final normalizedName = nama.trim();
     final normalizedEmail = email.trim().toLowerCase();
+
+    if (normalizedName.isEmpty) {
+      throw ArgumentError('Nama tidak boleh kosong.');
+    }
+
+    if (normalizedEmail.isEmpty) {
+      throw ArgumentError('Email tidak boleh kosong.');
+    }
 
     final credential = await _firebaseAuth.createUserWithEmailAndPassword(
       email: normalizedEmail,
@@ -63,16 +82,19 @@ class AuthService {
     }
 
     try {
-      await user.updateDisplayName(nama.trim());
+      // Simpan nama ke Firebase Authentication.
+      await user.updateDisplayName(normalizedName);
 
+      // Buat dokumen profil di Firestore.
       await _database.collection('users').doc(user.uid).set({
         'uid': user.uid,
-        'nama': nama.trim(),
+        'nama': normalizedName,
         'email': normalizedEmail,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {
+      // Batalkan akun jika proses registrasi profil gagal.
       try {
         await user.delete();
       } catch (_) {
@@ -83,7 +105,10 @@ class AuthService {
     }
   }
 
-  // Login menggunakan email dan password.
+  // ============================================================
+  // LOGIN EMAIL & PASSWORD
+  // ============================================================
+
   Future<void> login({required String email, required String password}) async {
     await _firebaseAuth.signInWithEmailAndPassword(
       email: email.trim().toLowerCase(),
@@ -91,16 +116,16 @@ class AuthService {
     );
   }
 
-  // Login menggunakan akun Google dan Firebase Authentication.
+  // ============================================================
+  // LOGIN GOOGLE
+  // ============================================================
+
   Future<void> signInWithGoogle() async {
     await _initializeGoogleSignIn();
 
-    // Menampilkan pemilihan akun Google.
     final googleUser = await GoogleSignIn.instance.authenticate();
 
-    // Mengambil Google ID Token.
     final googleAuthentication = googleUser.authentication;
-
     final idToken = googleAuthentication.idToken;
 
     if (idToken == null || idToken.isEmpty) {
@@ -110,10 +135,8 @@ class AuthService {
       );
     }
 
-    // Mengubah Google ID Token menjadi kredensial Firebase.
     final googleCredential = GoogleAuthProvider.credential(idToken: idToken);
 
-    // Login atau membuat akun Firebase Authentication.
     final userCredential = await _firebaseAuth.signInWithCredential(
       googleCredential,
     );
@@ -124,19 +147,16 @@ class AuthService {
       throw Exception('Login Google gagal.');
     }
 
-    // Mengambil nama pengguna dari akun Google.
     final displayName = (user.displayName ?? '').trim().isNotEmpty
         ? user.displayName!.trim()
         : (googleUser.displayName ?? '').trim();
 
-    final nama = displayName.isEmpty ? 'Pengguna' : displayName;
+    final nama = displayName.isNotEmpty ? displayName : 'Pengguna';
 
-    // Memperbarui nama profil Firebase apabila belum tersedia.
     if ((user.displayName ?? '').trim().isEmpty && displayName.isNotEmpty) {
       await user.updateDisplayName(displayName);
     }
 
-    // Menyimpan profil ke Firestore berdasarkan UID Firebase.
     final userRef = _database.collection('users').doc(user.uid);
 
     final existingProfile = await userRef.get();
@@ -148,7 +168,7 @@ class AuthService {
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
-    // createdAt hanya ditambahkan untuk pengguna baru.
+    // createdAt hanya dibuat ketika dokumen belum tersedia.
     if (!existingProfile.exists) {
       profileData['createdAt'] = FieldValue.serverTimestamp();
     }
@@ -156,25 +176,106 @@ class AuthService {
     await userRef.set(profileData, SetOptions(merge: true));
   }
 
-  // Logout pengguna dari Firebase dan Google.
+  // ============================================================
+  // UPDATE PROFILE NAME
+  // ============================================================
+
+  Future<void> updateProfileName(String nama) async {
+    final user = _firebaseAuth.currentUser;
+
+    if (user == null) {
+      throw StateError('Pengguna belum login.');
+    }
+
+    final normalizedName = nama.trim();
+
+    if (normalizedName.isEmpty) {
+      throw ArgumentError('Nama tidak boleh kosong.');
+    }
+
+    final userRef = _database.collection('users').doc(user.uid);
+
+    final previousName = user.displayName;
+
+    // Perbarui nama di Firebase Authentication.
+    await user.updateDisplayName(normalizedName);
+
+    try {
+      // Periksa apakah dokumen profil tersedia.
+      final existingProfile = await userRef.get();
+
+      final profileData = <String, dynamic>{
+        'uid': user.uid,
+        'nama': normalizedName,
+        'email': user.email,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      // Buat createdAt hanya jika dokumen belum ada.
+      if (!existingProfile.exists) {
+        profileData['createdAt'] = FieldValue.serverTimestamp();
+      }
+
+      // Simpan perubahan ke Firestore tanpa menghapus
+      // field lain yang sudah tersedia.
+      await userRef.set(profileData, SetOptions(merge: true));
+    } catch (e) {
+      // Jika Firestore gagal, coba pulihkan nama
+      // Firebase Authentication.
+      try {
+        await user.updateDisplayName(previousName);
+      } catch (_) {
+        // Pertahankan error utama.
+      }
+
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // RESET PASSWORD
+  // ============================================================
+
+  Future<void> sendPasswordResetEmail() async {
+    final user = _firebaseAuth.currentUser;
+
+    if (user == null) {
+      throw StateError('Pengguna belum login.');
+    }
+
+    final email = user.email;
+
+    if (email == null || email.isEmpty) {
+      throw StateError('Email akun tidak tersedia.');
+    }
+
+    await _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  // ============================================================
+  // LOGOUT
+  // ============================================================
+
   Future<void> logout() async {
     await _firebaseAuth.signOut();
 
-    // Keluar dari sesi Google apabila Google Sign-In
-    // sebelumnya sudah pernah diinisialisasi.
     final initialization = _googleSignInInitialization;
 
     if (initialization != null) {
       try {
         await initialization;
+
         await GoogleSignIn.instance.signOut();
       } catch (_) {
-        // Firebase sudah berhasil mengakhiri sesi pengguna.
+        // Firebase sudah berhasil mengakhiri sesi.
       }
     }
   }
 
-  // Mengambil Firebase ID Token berbentuk JWT.
+  // ============================================================
+  // FIREBASE ID TOKEN
+  // ============================================================
+
   Future<String?> getIdToken({bool forceRefresh = false}) async {
     final user = _firebaseAuth.currentUser;
 
@@ -185,7 +286,10 @@ class AuthService {
     return user.getIdToken(forceRefresh);
   }
 
-  // Mengambil profil pengguna dari Firestore.
+  // ============================================================
+  // GET USER PROFILE FROM FIRESTORE
+  // ============================================================
+
   Future<Map<String, dynamic>?> getUserProfile() async {
     final user = _firebaseAuth.currentUser;
 
@@ -198,18 +302,22 @@ class AuthService {
     return document.data();
   }
 
-  // Mengubah error menjadi pesan yang mudah dipahami.
+  // ============================================================
+  // ERROR MESSAGE
+  // ============================================================
+
   static String errorMessage(Object error) {
+    // Google Sign-In error.
     if (error is GoogleSignInException) {
       switch (error.code) {
         case GoogleSignInExceptionCode.canceled:
           return 'Login Google dibatalkan.';
 
         case GoogleSignInExceptionCode.clientConfigurationError:
-          return 'Konfigurasi Google Sign-In belum benar. Periksa Firebase dan OAuth.';
+          return 'Konfigurasi Google Sign-In belum benar.';
 
         case GoogleSignInExceptionCode.providerConfigurationError:
-          return 'Layanan Google Sign-In tidak tersedia atau belum dikonfigurasi.';
+          return 'Layanan Google Sign-In belum dikonfigurasi.';
 
         case GoogleSignInExceptionCode.uiUnavailable:
           return 'Tampilan login Google tidak dapat dibuka.';
@@ -219,6 +327,7 @@ class AuthService {
       }
     }
 
+    // Firebase Authentication error.
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'email-already-in-use':
@@ -233,7 +342,7 @@ class AuthService {
         case 'user-not-found':
         case 'wrong-password':
         case 'invalid-credential':
-          return 'Email, password, atau kredensial yang dimasukkan tidak valid.';
+          return 'Email, password, atau kredensial tidak valid.';
 
         case 'account-exists-with-different-credential':
           return 'Email sudah terdaftar menggunakan metode login lain.';
@@ -255,17 +364,33 @@ class AuthService {
       }
     }
 
+    // Cloud Firestore dan Firebase error.
     if (error is FirebaseException) {
       switch (error.code) {
         case 'permission-denied':
           return 'Akses database ditolak. Periksa Firestore Security Rules.';
 
         case 'unavailable':
-          return 'Database tidak dapat dihubungi. Periksa internet.';
+          return 'Database tidak dapat dihubungi. Periksa koneksi internet atau DNS.';
+
+        case 'not-found':
+          return 'Data profil pengguna tidak ditemukan.';
+
+        case 'failed-precondition':
+          return 'Operasi database belum memenuhi persyaratan.';
 
         default:
-          return 'Gagal mengakses database pengguna.';
+          return 'Gagal mengakses layanan Firebase.';
       }
+    }
+
+    // Validasi input.
+    if (error is ArgumentError) {
+      return error.message?.toString() ?? 'Data yang dimasukkan tidak valid.';
+    }
+
+    if (error is StateError) {
+      return error.message;
     }
 
     return 'Terjadi kesalahan. Silakan coba kembali.';

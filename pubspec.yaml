@@ -45,3 +45,4 @@ flutter:
     - assets/models/class_names.json
     - assets/models/random_forest_severity_final_flutter.json
     - assets/knowledge_base/knowledge_base_cabai.json
+    - assets/images/chilicare_leaf_logo.png
