@@ -1,14 +1,13 @@
-import '../../../../services/chili_classifier.dart';
-
 import '../../domain/entities/detection_result.dart';
 import '../../domain/entities/disease_knowledge_entity.dart';
+import 'api_prediction_response.dart';
 
 class DetectionResultModel {
   const DetectionResultModel({required this.apiResult});
 
-  final ChiliApiResult apiResult;
+  final ApiPredictionResponse apiResult;
 
-  factory DetectionResultModel.fromApiResult(ChiliApiResult apiResult) {
+  factory DetectionResultModel.fromApiResult(ApiPredictionResponse apiResult) {
     return DetectionResultModel(apiResult: apiResult);
   }
 
@@ -32,7 +31,7 @@ class DetectionResultModel {
       severityConfidence: _severityConfidence(),
       severityProbabilities: _severityProbabilities(),
       knowledge: knowledge,
-      recommendationText: apiResult.geminiRecommendation,
+      recommendationText: apiResult.explanation,
       recommendationFromGemini: apiResult.explanationSource
           .toLowerCase()
           .contains('gemini'),

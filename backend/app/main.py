@@ -137,8 +137,9 @@ def create_app(
             "confidence": round(confidence, 2),
             "severity": severity_result.label,
             "severity_probs": {
-                label: round(float(severity_result.probabilities[label]), 2)
-                for label in ("Sehat", "Ringan", "Sedang", "Berat")
+                severity_result.label: round(
+                    float(severity_result.probabilities[severity_result.label]), 2
+                )
             },
             "explanation": explanation,
             "explanation_source": source,

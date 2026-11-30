@@ -4,25 +4,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 
 import 'package:dauncabai/main.dart';
-import 'package:dauncabai/services/auth_service.dart';
-import 'package:dauncabai/services/history_service.dart';
+import 'package:dauncabai/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:dauncabai/features/auth/domain/usecases/auth_use_cases.dart';
+import 'package:dauncabai/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:dauncabai/features/auth/data/datasources/firebase_auth_data_source.dart';
+import 'package:dauncabai/features/history/data/datasources/history_data_source.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory tempDirectory;
-  late HistoryService history;
-  late AuthService authService;
+  late HistoryDataSource history;
+  late FirebaseAuthDataSource authService;
 
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp();
 
     Hive.init(tempDirectory.path);
 
-    history = HistoryService();
+    history = HistoryDataSource();
     await history.init();
 
-    authService = AuthService(authStateChangesOverride: Stream.value(null));
+    authService = FirebaseAuthDataSource(
+      authStateChangesOverride: Stream.value(null),
+    );
   });
 
   tearDown(() async {
@@ -38,7 +43,9 @@ void main() {
     'menampilkan halaman login ketika pengguna belum login',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        ChiliApp(history: history, authService: authService),
+        ChiliApp(
+          authCubit: AuthCubit(AuthUseCases(AuthRepositoryImpl(authService))),
+        ),
       );
 
       await tester.pump();

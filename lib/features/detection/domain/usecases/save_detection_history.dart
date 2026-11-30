@@ -14,9 +14,6 @@ class SaveDetectionHistory {
     required String imagePath,
     required DetectionResult result,
   }) async {
-    return repository.save(
-      imagePath: imagePath,
-      result: result,
-    );
+    return repository.save(imagePath: imagePath, result: result);
   }
 }

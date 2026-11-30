@@ -6,19 +6,24 @@ import '../../../../core/error/failure.dart';
 
 import '../../domain/entities/detection_result.dart';
 import '../../domain/usecases/analyze_leaf.dart';
+import '../../domain/usecases/generate_explanation.dart';
 import '../../domain/usecases/save_detection_history.dart';
 
 import 'scan_state.dart';
 
 class ScanCubit extends Cubit<ScanState> {
   final AnalyzeLeaf analyzeLeaf;
+  final GenerateExplanation generateExplanation;
   final SaveDetectionHistory saveDetectionHistory;
 
   File? _selectedImage;
   bool _isProcessing = false;
 
-  ScanCubit({required this.analyzeLeaf, required this.saveDetectionHistory})
-    : super(const ScanInitial());
+  ScanCubit({
+    required this.analyzeLeaf,
+    required this.generateExplanation,
+    required this.saveDetectionHistory,
+  }) : super(const ScanInitial());
 
   bool get isProcessing => _isProcessing;
 
@@ -98,6 +103,9 @@ class ScanCubit extends Cubit<ScanState> {
         );
         return;
       }
+
+      detectionResult = await generateExplanation(detectionResult!);
+      if (isClosed) return;
 
       // 2. Menyimpan riwayat secara terpisah.
       // Kegagalan riwayat tidak membatalkan hasil deteksi.

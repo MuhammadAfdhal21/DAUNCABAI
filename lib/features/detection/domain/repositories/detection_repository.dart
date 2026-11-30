@@ -4,7 +4,5 @@ import '../../../../core/error/failure.dart';
 import '../entities/detection_result.dart';
 
 abstract class DetectionRepository {
-  Future<Either<Failure, DetectionResult>> analyzeLeaf(
-    String imagePath,
-  );
+  Future<Either<Failure, DetectionResult>> analyzeLeaf(String imagePath);
 }

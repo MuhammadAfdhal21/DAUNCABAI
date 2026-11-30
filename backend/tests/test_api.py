@@ -130,8 +130,8 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(payload["severity"], "Sedang")
         self.assertEqual(
-            set(payload["severity_probs"]),
-            {"Sehat", "Ringan", "Sedang", "Berat"},
+            payload["severity_probs"],
+            {"Sedang": 70.0},
         )
         self.assertEqual(payload["explanation_source"], "Gemini")
         self.assertEqual(payload["knowledge_base"], KNOWLEDGE)
@@ -158,7 +158,7 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
 
-    def test_healthy_prediction_uses_four_class_response(self) -> None:
+    def test_healthy_prediction_returns_only_dominant_severity(self) -> None:
         disease = DiseasePrediction(
             "Healthy_Leaf", 95.0, 3, np.empty(0, dtype=np.float32)
         )
@@ -191,7 +191,7 @@ class ApiContractTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["severity"], "Sehat")
-        self.assertEqual(response.json()["severity_probs"]["Sehat"], 100.0)
+        self.assertEqual(response.json()["severity_probs"], {"Sehat": 100.0})
         self.assertEqual(predictor.severity_calls, 1)
 
 

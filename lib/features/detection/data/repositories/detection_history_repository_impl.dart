@@ -1,18 +1,15 @@
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/failure.dart';
-import '../../../../services/history_service.dart';
+import '../../../history/data/datasources/history_data_source.dart';
 
 import '../../domain/entities/detection_result.dart';
 import '../../domain/repositories/detection_history_repository.dart';
 
-class DetectionHistoryRepositoryImpl
-    implements DetectionHistoryRepository {
-  final HistoryService historyService;
+class DetectionHistoryRepositoryImpl implements DetectionHistoryRepository {
+  final HistoryDataSource historyService;
 
-  DetectionHistoryRepositoryImpl({
-    required this.historyService,
-  });
+  DetectionHistoryRepositoryImpl({required this.historyService});
 
   @override
   Future<Either<Failure, Unit>> save({
@@ -24,8 +21,8 @@ class DetectionHistoryRepositoryImpl
         imagePath: imagePath,
         diseaseLabel: result.diseaseLabel,
         diseaseConfidence: result.diseaseConfidence,
-        severityLabel: result.severityLabel ??
-            'Tidak berlaku (daun terdeteksi sehat)',
+        severityLabel:
+            result.severityLabel ?? 'Tidak berlaku (daun terdeteksi sehat)',
         recommendation: result.recommendationText,
         knowledge: {
           'penyebab': result.knowledge.cause,
@@ -41,9 +38,7 @@ class DetectionHistoryRepositoryImpl
       return const Right(unit);
     } catch (e) {
       return Left(
-        UnexpectedFailure(
-          'Gagal menyimpan riwayat: ${e.toString()}',
-        ),
+        UnexpectedFailure('Gagal menyimpan riwayat: ${e.toString()}'),
       );
     }
   }

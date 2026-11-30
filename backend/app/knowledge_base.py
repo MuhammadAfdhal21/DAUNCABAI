@@ -1,17 +1,9 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import csv
-import logging
-import os
 from pathlib import Path
 from typing import Mapping
 
-import httpx
-from google import genai
-from google.genai.errors import APIError
-
-
-logger = logging.getLogger(__name__)
 REQUIRED_COLUMNS = (
     "label",
     "condition",
@@ -77,44 +69,5 @@ def fallback_explanation(
 def generate_explanation(
     disease: str, severity: str, knowledge: Mapping[str, str]
 ) -> tuple[str, str]:
-    fallback = fallback_explanation(disease, severity, knowledge)
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        logger.info("GEMINI_API_KEY tidak diatur; memakai knowledge base.")
-        return fallback, "Knowledge Base"
-
-    prompt = f"""
-Anda membantu petani memahami hasil klasifikasi daun cabai. Gunakan hanya data
-knowledge base berikut. Jangan mendiagnosis secara pasti, mengarang dosis, atau
-menambahkan penanganan yang tidak tercantum.
-
-Label penyakit: {disease}
-Kondisi: {knowledge['condition']}
-Tingkat keparahan: {severity}
-Penyebab: {knowledge['cause']}
-Gejala: {knowledge['symptoms']}
-Penanganan: {knowledge['treatment']}
-Pencegahan: {knowledge['prevention']}
-Batasan: {knowledge['limitation']}
-Sumber: {knowledge['source']} — {knowledge['source_url']}
-
-Jelaskan hasil dan langkah pemantauan secara ringkas dalam bahasa Indonesia.
-Cantumkan sumber dan tegaskan bahwa ini bukan diagnosis laboratorium.
-""".strip()
-
-    try:
-        response = genai.Client(api_key=api_key).models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
-    except (APIError, httpx.HTTPError, TimeoutError) as error:
-        logger.warning("Gemini gagal; memakai knowledge base: %s", error)
-        return fallback, "Knowledge Base"
-
-    explanation = (response.text or "").strip()
-    if not explanation:
-        logger.warning(
-            "Gemini mengembalikan penjelasan kosong; memakai knowledge base."
-        )
-        return fallback, "Knowledge Base"
-    return explanation, "Gemini"
+    """Build deterministic fallback text; Gemini runs in Firebase on mobile."""
+    return fallback_explanation(disease, severity, knowledge), "Knowledge Base"

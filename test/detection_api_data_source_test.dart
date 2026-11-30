@@ -18,12 +18,7 @@ void main() {
         'disease': 'Powdery_Mildew',
         'confidence': 0.92,
         'severity': 'Sedang',
-        'severity_probs': {
-          'Sehat': 0.0,
-          'Ringan': 0.2,
-          'Sedang': 0.7,
-          'Berat': 0.1,
-        },
+        'severity_probs': {'Sedang': 0.7},
         'explanation': 'Pantau tanaman.',
         'explanation_source': 'Gemini',
       });
@@ -56,6 +51,7 @@ void main() {
       expect(adapter.requestBodies.last, contains('name="file"'));
       expect(result.diseaseLabel, 'Powdery_Mildew');
       expect(result.diseaseConfidence, 92);
+      expect(result.severityProbabilities, {'Sedang': 0.7});
     } finally {
       dio.close(force: true);
       await directory.delete(recursive: true);

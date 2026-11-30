@@ -1,8 +1,9 @@
 # ChiliCare Mobile
 
 Flutter mobile client for ChiliCare disease detection. Photos are sent to the
-ChiliCare API for MobileNetV2 classification, severity estimation, and a
-Gemini or knowledge-base explanation.
+ChiliCare API for MobileNetV2 classification and severity estimation. The app
+uses Firebase AI Logic for Gemini explanations and the API knowledge base as
+a fallback.
 
 ## Running the local API on Windows
 
@@ -13,13 +14,6 @@ the backend dependencies. Python 3.12 is the validated backend runtime:
 python -m venv backend\.venv
 .\backend\.venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt
-```
-
-Optionally configure Gemini on the server. Without this key, explanations use
-the bundled CSV knowledge base:
-
-```powershell
-$env:GEMINI_API_KEY = "your-key"
 ```
 
 Start the API so a phone on the same Wi-Fi network can reach it:
@@ -76,17 +70,19 @@ A successful prediction response follows the proposal contract:
   "confidence": 92.0,
   "severity": "Sedang",
   "severity_probs": {
-    "Sehat": 0.0,
-    "Ringan": 20.0,
-    "Sedang": 70.0,
-    "Berat": 10.0
+    "Sedang": 70.0
   },
   "explanation": "Penjelasan dan rekomendasi berdasarkan sumber pertanian.",
-  "explanation_source": "Gemini"
+  "explanation_source": "Knowledge Base"
 }
 ```
 
+The API always returns the knowledge-base explanation. The mobile app can
+replace it with a Firebase AI Logic response when Firebase AI is enabled and
+App Check is configured; if generation fails, the fallback remains available.
+
 When confidence is below 70%, return `status: "ragu"` and a user-facing
 `message`; the app shows that message and does not continue to severity or
-recommendation output. Confidence can be returned as a fraction (`0.92`) or
-percentage (`92`).
+recommendation output. `severity_probs` contains only the dominant severity
+label and its probability. Confidence can be returned as a fraction (`0.92`)
+or percentage (`92`).

@@ -25,14 +25,14 @@ class DiseaseKnowledgeEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        label,
-        condition,
-        cause,
-        symptoms,
-        treatment,
-        prevention,
-        limitation,
-        source,
-        sourceUrl,
-      ];
+    label,
+    condition,
+    cause,
+    symptoms,
+    treatment,
+    prevention,
+    limitation,
+    source,
+    sourceUrl,
+  ];
 }

@@ -9,9 +9,7 @@ class AnalyzeLeaf {
 
   const AnalyzeLeaf(this.repository);
 
-  Future<Either<Failure, DetectionResult>> call(
-    String imagePath,
-  ) async {
+  Future<Either<Failure, DetectionResult>> call(String imagePath) async {
     return await repository.analyzeLeaf(imagePath);
   }
 }

@@ -1,6 +1,4 @@
-import os
-import unittest
-from unittest.mock import patch
+﻿import unittest
 
 import numpy as np
 from PIL import Image
@@ -52,17 +50,15 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(len(knowledge), len(DISEASE_CLASSES))
         self.assertEqual(set(knowledge), set(DISEASE_CLASSES))
 
-    def test_missing_gemini_key_uses_csv_explanation(self) -> None:
+    def test_explanation_uses_csv_knowledge_base(self) -> None:
         knowledge = load_knowledge_base(KNOWLEDGE_BASE_PATH)
-        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
-            explanation, source = generate_explanation(
-                "Powdery_Mildew", "Sedang", knowledge["Powdery_Mildew"]
-            )
+        explanation, source = generate_explanation(
+            "Powdery_Mildew", "Sedang", knowledge["Powdery_Mildew"]
+        )
 
         self.assertEqual(source, "Knowledge Base")
         self.assertIn("Penanganan:", explanation)
         self.assertIn("Sumber:", explanation)
-
     def test_tflite_model_predicts_with_the_bundled_assets(self) -> None:
         self.assertTrue(MODEL_PATH.is_file())
         predictor = ChiliPredictor()
@@ -115,7 +111,7 @@ class InferenceTests(unittest.TestCase):
         if payload["status"] == "ok":
             self.assertEqual(
                 set(payload["severity_probs"]),
-                {"Sehat", "Ringan", "Sedang", "Berat"},
+                {payload["severity"]},
             )
             self.assertEqual(payload["explanation_source"], "Knowledge Base")
         else:

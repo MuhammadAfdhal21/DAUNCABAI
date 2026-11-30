@@ -39,6 +39,28 @@ class DetectionResult extends Equatable {
   bool get isLowConfidence => diseaseConfidence < 70;
   bool get isUncertain => status == 'ragu' || isLowConfidence;
 
+  DetectionResult copyWith({
+    String? recommendationText,
+    bool? recommendationFromGemini,
+    String? explanationSource,
+    String? warning,
+    bool clearWarning = false,
+  }) => DetectionResult(
+    diseaseLabel: diseaseLabel,
+    diseaseConfidence: diseaseConfidence,
+    severityLabel: severityLabel,
+    severityConfidence: severityConfidence,
+    severityProbabilities: severityProbabilities,
+    knowledge: knowledge,
+    recommendationText: recommendationText ?? this.recommendationText,
+    recommendationFromGemini:
+        recommendationFromGemini ?? this.recommendationFromGemini,
+    explanationSource: explanationSource ?? this.explanationSource,
+    status: status,
+    message: message,
+    warning: clearWarning ? null : warning ?? this.warning,
+  );
+
   @override
   List<Object?> get props => [
     diseaseLabel,

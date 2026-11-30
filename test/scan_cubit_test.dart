@@ -6,7 +6,9 @@ import 'package:dauncabai/features/detection/domain/entities/detection_result.da
 import 'package:dauncabai/features/detection/domain/entities/disease_knowledge_entity.dart';
 import 'package:dauncabai/features/detection/domain/repositories/detection_history_repository.dart';
 import 'package:dauncabai/features/detection/domain/repositories/detection_repository.dart';
+import 'package:dauncabai/features/detection/domain/repositories/explanation_repository.dart';
 import 'package:dauncabai/features/detection/domain/usecases/analyze_leaf.dart';
+import 'package:dauncabai/features/detection/domain/usecases/generate_explanation.dart';
 import 'package:dauncabai/features/detection/domain/usecases/save_detection_history.dart';
 import 'package:dauncabai/features/detection/presentation/cubit/scan_cubit.dart';
 import 'package:dauncabai/features/detection/presentation/cubit/scan_state.dart';
@@ -14,12 +16,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late _FakeDetectionRepository detectionRepository;
+  late _FakeExplanationRepository explanationRepository;
   late _FakeHistoryRepository historyRepository;
   late Directory tempDirectory;
   late File image;
 
   setUp(() async {
     detectionRepository = _FakeDetectionRepository();
+    explanationRepository = _FakeExplanationRepository();
     historyRepository = _FakeHistoryRepository();
     tempDirectory = await Directory.systemTemp.createTemp('scan_cubit_test');
     image = File('${tempDirectory.path}${Platform.pathSeparator}leaf.jpg');
@@ -32,6 +36,7 @@ void main() {
 
   ScanCubit createCubit() => ScanCubit(
     analyzeLeaf: AnalyzeLeaf(detectionRepository),
+    generateExplanation: GenerateExplanation(explanationRepository),
     saveDetectionHistory: SaveDetectionHistory(historyRepository),
   );
 
@@ -79,8 +84,37 @@ void main() {
     expect(cubit.state, isA<ScanSuccess>());
     expect((cubit.state as ScanSuccess).historySaved, isTrue);
     expect(historyRepository.calls, 1);
+    expect(explanationRepository.calls, 1);
+    expect(
+      (cubit.state as ScanSuccess).result.recommendationFromGemini,
+      isTrue,
+    );
+    expect(
+      (cubit.state as ScanSuccess).result.explanationSource,
+      'Firebase AI Logic (Gemini)',
+    );
     await cubit.close();
   });
+
+  test(
+    'Firebase AI failure keeps the backend knowledge-base explanation',
+    () async {
+      detectionRepository.result = Right(_result(confidence: 92));
+      explanationRepository.failure = Exception('Firebase AI offline');
+      final cubit = createCubit();
+      cubit.selectImage(image);
+
+      await cubit.analyze();
+
+      expect(cubit.state, isA<ScanSuccess>());
+      final result = (cubit.state as ScanSuccess).result;
+      expect(result.recommendationText, 'Pantau tanaman.');
+      expect(result.recommendationFromGemini, isFalse);
+      expect(result.warning, contains('Knowledge Base'));
+      expect(historyRepository.calls, 1);
+      await cubit.close();
+    },
+  );
 
   test('history failure does not discard a successful analysis', () async {
     detectionRepository.result = Right(_result(confidence: 92));
@@ -107,20 +141,24 @@ void main() {
     expect(cubit.state, isA<ScanUncertain>());
     expect((cubit.state as ScanUncertain).message, 'Foto ulang.');
     expect(historyRepository.calls, 0);
+    expect(explanationRepository.calls, 0);
     await cubit.close();
   });
 
-  test('uncertain result uses default guidance when message is empty', () async {
-    detectionRepository.result = Right(_result(confidence: 65));
-    final cubit = createCubit();
-    cubit.selectImage(image);
+  test(
+    'uncertain result uses default guidance when message is empty',
+    () async {
+      detectionRepository.result = Right(_result(confidence: 65));
+      final cubit = createCubit();
+      cubit.selectImage(image);
 
-    await cubit.analyze();
+      await cubit.analyze();
 
-    expect(cubit.state, isA<ScanUncertain>());
-    expect((cubit.state as ScanUncertain).message, contains('foto'));
-    await cubit.close();
-  });
+      expect(cubit.state, isA<ScanUncertain>());
+      expect((cubit.state as ScanUncertain).message, contains('foto'));
+      await cubit.close();
+    },
+  );
 
   test('repository failure emits failure state', () async {
     detectionRepository.result = const Left(DetectionFailure('API gagal'));
@@ -208,5 +246,17 @@ class _FakeHistoryRepository implements DetectionHistoryRepository {
   }) async {
     calls++;
     return this.result;
+  }
+}
+
+class _FakeExplanationRepository implements ExplanationRepository {
+  int calls = 0;
+  Object? failure;
+
+  @override
+  Future<String> generate(DetectionResult prediction) async {
+    calls++;
+    if (failure != null) throw failure!;
+    return 'Penjelasan Firebase.';
   }
 }

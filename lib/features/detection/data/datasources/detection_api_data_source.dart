@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
-import '../../../../services/chili_classifier.dart';
+import '../models/api_prediction_response.dart';
 
 class DetectionApiException implements Exception {
   const DetectionApiException(this.message);
@@ -47,7 +47,7 @@ class DetectionApiDataSource {
     }
   }
 
-  Future<ChiliApiResult> analyze(File imageFile) async {
+  Future<ApiPredictionResponse> analyze(File imageFile) async {
     await _checkStatus();
 
     if (!await imageFile.exists()) {
@@ -89,7 +89,7 @@ class DetectionApiDataSource {
         );
       }
 
-      return ChiliApiResult.fromJson(responseJson);
+      return ApiPredictionResponse.fromJson(responseJson);
     } on DioException catch (error) {
       throw _requestException(
         'Permintaan deteksi ke backend ChiliCare gagal.',
