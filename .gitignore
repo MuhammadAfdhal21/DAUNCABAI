@@ -32,6 +32,10 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
 
 # Symbolication related
 app.*.symbols

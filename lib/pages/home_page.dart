@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/history_service.dart';
@@ -12,11 +11,7 @@ class HomePage extends StatefulWidget {
   final HistoryService history;
   final AuthService authService;
 
-  const HomePage({
-    super.key,
-    required this.history,
-    required this.authService,
-  });
+  const HomePage({super.key, required this.history, required this.authService});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -43,23 +38,11 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
 
-      ScaffoldMessenger(
-        child: DeteksiPage(
-          history: widget.history,
-        ),
-      ),
+      ScaffoldMessenger(child: const DeteksiPage()),
 
-      ScaffoldMessenger(
-        child: HistoryPage(
-          historyService: widget.history,
-        ),
-      ),
+      ScaffoldMessenger(child: HistoryPage(historyService: widget.history)),
 
-      ScaffoldMessenger(
-        child: ProfilePage(
-          authService: widget.authService,
-        ),
-      ),
+      ScaffoldMessenger(child: ProfilePage(authService: widget.authService)),
     ];
   }
 
@@ -97,9 +80,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               child: const Text('Logout'),
             ),
           ],
@@ -119,9 +100,7 @@ class _HomePageState extends State<HomePage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Gagal logout. Silakan coba kembali.',
-          ),
+          content: Text('Gagal logout. Silakan coba kembali.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -131,10 +110,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _changePage,
@@ -189,20 +165,14 @@ class BerandaContent extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'ChiliCare',
-          style: TextStyle(
-            color: Colors.green,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         actions: [
           IconButton(
             tooltip: 'Logout',
             onPressed: onLogout,
-            icon: const Icon(
-              Icons.logout,
-              color: Colors.red,
-            ),
+            icon: const Icon(Icons.logout, color: Colors.red),
           ),
         ],
       ),
@@ -222,11 +192,7 @@ class BerandaContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.eco,
-                    color: Colors.white,
-                    size: 45,
-                  ),
+                  const Icon(Icons.eco, color: Colors.white, size: 45),
                   const SizedBox(height: 15),
                   const Text(
                     'Selamat Datang di ChiliCare',
@@ -239,8 +205,9 @@ class BerandaContent extends StatelessWidget {
                   const SizedBox(height: 10),
                   const Text(
                     'Aplikasi untuk mendeteksi penyakit daun '
-                    'cabai menggunakan CNN dan mengklasifikasikan '
-                    'tingkat keparahannya menggunakan Random Forest.',
+                    'cabai menggunakan MobileNetV2, lalu '
+                    'mengklasifikasikan tingkat keparahannya '
+                    'menggunakan Random Forest melalui backend.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
@@ -257,9 +224,7 @@ class BerandaContent extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: Colors.green.shade800,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ),
@@ -271,10 +236,7 @@ class BerandaContent extends StatelessWidget {
 
             const Text(
               'Fitur ChiliCare',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 15),
@@ -301,8 +263,8 @@ class BerandaContent extends StatelessWidget {
               icon: Icons.auto_awesome,
               title: 'Rekomendasi Penanganan',
               description:
-                  'Mendapatkan rekomendasi penanganan '
-                  'melalui Gemini dan Knowledge Base.',
+                  'Mendapatkan rekomendasi dari Gemini yang '
+                  'mengacu pada Knowledge Base backend.',
               onTap: onStartDetection,
             ),
 
@@ -318,8 +280,7 @@ class BerandaContent extends StatelessWidget {
             _featureCard(
               icon: Icons.person_outline,
               title: 'Profil Pengguna',
-              description:
-                  'Melihat dan mengelola informasi akun ChiliCare.',
+              description: 'Melihat dan mengelola informasi akun ChiliCare.',
               onTap: onOpenProfile,
             ),
 
@@ -331,14 +292,12 @@ class BerandaContent extends StatelessWidget {
               child: const Padding(
                 padding: EdgeInsets.all(14),
                 child: Text(
-                  'CNN, Random Forest, dan Knowledge Base '
-                  'berjalan secara lokal di perangkat. '
-                  'Gemini menggunakan Firebase AI Logic dan '
-                  'membutuhkan koneksi internet. Akun dan profil '
-                  'pengguna dikelola melalui Firebase Authentication '
-                  'dan Firestore. Informasi riwayat disimpan di '
-                  'Firestore berdasarkan UID pengguna, sedangkan '
-                  'foto riwayat disimpan secara lokal pada perangkat.',
+                  'Foto deteksi dikirim ke backend ChiliCare. Backend '
+                  'menjalankan klasifikasi MobileNetV2, estimasi '
+                  'keparahan Random Forest, pencarian Knowledge Base, '
+                  'dan pembuatan rekomendasi Gemini. Deteksi memerlukan '
+                  'koneksi ke backend. Fitur akun dan riwayat Firebase '
+                  'masih tersedia sebagai fitur tambahan aplikasi.',
                   style: TextStyle(height: 1.5),
                 ),
               ),
@@ -362,17 +321,9 @@ class BerandaContent extends StatelessWidget {
         contentPadding: const EdgeInsets.all(14),
         leading: CircleAvatar(
           backgroundColor: Colors.green.shade50,
-          child: Icon(
-            icon,
-            color: Colors.green.shade800,
-          ),
+          child: Icon(icon, color: Colors.green.shade800),
         ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
           child: Text(description),

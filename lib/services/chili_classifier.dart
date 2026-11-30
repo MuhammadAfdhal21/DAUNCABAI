@@ -150,6 +150,9 @@ class ChiliApiResult {
   final Map<String, dynamic> severityProbabilities;
   final Map<String, dynamic> knowledgeBase;
   final String geminiRecommendation;
+  final String explanationSource;
+  final String status;
+  final String message;
   final bool isLocalResult;
 
   const ChiliApiResult({
@@ -159,50 +162,112 @@ class ChiliApiResult {
     required this.severityProbabilities,
     required this.knowledgeBase,
     required this.geminiRecommendation,
+    this.explanationSource = '',
+    this.status = 'ok',
+    this.message = '',
     this.isLocalResult = false,
   });
 
   bool get isHealthy => diseaseLabel == 'Healthy_Leaf';
+  bool get isUncertain => status == 'ragu' || diseaseConfidence < 70;
 
-  // Dipertahankan untuk kompatibilitas dan pengujian format respons lama.
   factory ChiliApiResult.fromJson(Map<String, dynamic> json) {
-    final rawDetection = json['hasil_deteksi'];
+    final status = json['status'];
+    final diseaseLabel = json['disease'];
+    final confidence = json['confidence'];
+    final severityLabel = json['severity'];
 
-    if (rawDetection is! Map) {
-      throw const FormatException(
-        'Data hasil_deteksi dari server tidak tersedia atau tidak valid.',
-      );
-    }
-
-    final detection = Map<String, dynamic>.from(rawDetection);
-    final diseaseLabel = detection['penyakit'];
-    final confidence = detection['confidence'];
-    final severityLabel = detection['tingkat_keparahan'];
-
-    if (diseaseLabel is! String ||
+    if ((status != 'ok' && status != 'ragu') ||
+        diseaseLabel is! String ||
+        diseaseLabel.trim().isEmpty ||
         confidence is! num ||
         (severityLabel != null && severityLabel is! String)) {
       throw const FormatException(
-        'Data klasifikasi dari server tidak lengkap atau tidak valid.',
+        'Status atau data klasifikasi dari server tidak valid.',
       );
     }
+
+    final rawConfidence = confidence.toDouble();
+
+    if (!rawConfidence.isFinite || rawConfidence < 0 || rawConfidence > 100) {
+      throw const FormatException(
+        'Confidence penyakit dari server harus berada di rentang 0 sampai 100.',
+      );
+    }
+
+    final confidencePercent = rawConfidence <= 1
+        ? rawConfidence * 100
+        : rawConfidence;
 
     final rawKnowledge = json['knowledge_base'];
     final knowledge = rawKnowledge is Map
         ? Map<String, dynamic>.from(rawKnowledge)
         : <String, dynamic>{};
 
-    final severityData = detection['probabilitas_keparahan'];
+    final rawSeverityProbabilities = json['severity_probs'];
+    final Map<String, dynamic> severityProbabilities;
+    if (status == 'ok') {
+      final explanation = json['explanation'];
+      final explanationSource = json['explanation_source'];
+
+      if (severityLabel is! String ||
+          rawSeverityProbabilities is! Map ||
+          explanation is! String ||
+          explanation.trim().isEmpty ||
+          explanationSource is! String ||
+          explanationSource.trim().isEmpty) {
+        throw const FormatException(
+          'Respons analisis lengkap dari server tidak valid.',
+        );
+      }
+
+      severityProbabilities = Map<String, dynamic>.from(
+        rawSeverityProbabilities,
+      );
+      const expectedSeverityClasses = {'Sehat', 'Ringan', 'Sedang', 'Berat'};
+
+      if (!severityProbabilities.keys.toSet().containsAll(
+            expectedSeverityClasses,
+          ) ||
+          !expectedSeverityClasses.contains(severityLabel)) {
+        throw const FormatException(
+          'Probabilitas severity harus memuat Sehat, Ringan, Sedang, dan Berat.',
+        );
+      }
+
+      for (final entry in severityProbabilities.entries) {
+        final value = entry.value;
+
+        if (value is! num || !value.isFinite || value < 0 || value > 100) {
+          throw const FormatException(
+            'Probabilitas severity dari server tidak valid.',
+          );
+        }
+      }
+    } else {
+      severityProbabilities = const <String, dynamic>{};
+      final message = json['message'];
+
+      if (message is! String || message.trim().isEmpty) {
+        throw const FormatException(
+          'Respons ragu dari server harus menyertakan pesan.',
+        );
+      }
+    }
+
+    final explanation = json['explanation'];
+    final explanationSource = json['explanation_source'];
 
     return ChiliApiResult(
       diseaseLabel: diseaseLabel,
-      diseaseConfidence: confidence.toDouble(),
+      diseaseConfidence: confidencePercent,
       severityLabel: severityLabel as String?,
-      severityProbabilities: severityData is Map
-          ? Map<String, dynamic>.from(severityData)
-          : <String, dynamic>{},
+      severityProbabilities: severityProbabilities,
       knowledgeBase: knowledge,
-      geminiRecommendation: json['rekomendasi_gemini']?.toString() ?? '',
+      geminiRecommendation: explanation?.toString() ?? '',
+      explanationSource: explanationSource?.toString() ?? '',
+      status: status as String,
+      message: json['message']?.toString() ?? '',
     );
   }
 
@@ -253,13 +318,28 @@ class ChiliApiResult {
     );
   }
 
-  String get cause => knowledgeBase['penyebab']?.toString() ?? '';
-  String get symptoms => knowledgeBase['gejala']?.toString() ?? '';
-  String get treatment => knowledgeBase['penanganan']?.toString() ?? '';
-  String get prevention => knowledgeBase['pencegahan']?.toString() ?? '';
-  String get limitation => knowledgeBase['batasan_informasi']?.toString() ?? '';
-  String get source => knowledgeBase['sumber']?.toString() ?? '';
-  String get sourceUrl => knowledgeBase['url_sumber']?.toString() ?? '';
+  String _knowledgeText(List<String> keys, {String fallback = ''}) {
+    for (final key in keys) {
+      final value = knowledgeBase[key]?.toString().trim();
+
+      if (value != null && value.isNotEmpty) return value;
+    }
+
+    return fallback;
+  }
+
+  String get condition => _knowledgeText([
+    'condition',
+    'kondisi',
+    'nama_penyakit',
+  ], fallback: diseaseLabel);
+  String get cause => _knowledgeText(['penyebab', 'cause']);
+  String get symptoms => _knowledgeText(['gejala', 'symptoms']);
+  String get treatment => _knowledgeText(['penanganan', 'treatment']);
+  String get prevention => _knowledgeText(['pencegahan', 'prevention']);
+  String get limitation => _knowledgeText(['batasan_informasi', 'limitation']);
+  String get source => _knowledgeText(['sumber', 'source']);
+  String get sourceUrl => _knowledgeText(['url_sumber', 'source_url', 'url']);
 }
 
 /// =======================================================
