@@ -97,8 +97,11 @@ class ScanCubit extends Cubit<ScanState> {
             image: image,
             message: detectionResult!.message.isNotEmpty
                 ? detectionResult!.message
-                : 'Keyakinan model di bawah 70%. Ambil ulang foto '
-                      'dengan daun lebih dekat, fokus, dan terang.',
+                : 'Foto belum dapat dikenali sebagai daun cabai, sehingga '
+                      'deteksi tidak dapat dilanjutkan. Jika objek yang '
+                      'diunggah bukan daun cabai, ChiliCare tidak dapat '
+                      'menganalisisnya. Jika ini foto daun cabai, ambil ulang '
+                      'dari jarak dekat dengan fokus dan pencahayaan baik.',
           ),
         );
         return;

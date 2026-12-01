@@ -68,9 +68,12 @@ class _HomeShell extends StatelessWidget {
       // Setiap tab memiliki ScaffoldMessenger sendiri.
       ScaffoldMessenger(
         child: BerandaContent(
-          onStartDetection: () => context.read<HomeCubit>().selectTab(1),
-          onOpenHistory: () => context.read<HomeCubit>().selectTab(2),
-          onOpenProfile: () => context.read<HomeCubit>().selectTab(3),
+          onStartDetection: () =>
+              context.read<HomeCubit>().selectTab(HomeTab.detection),
+          onOpenHistory: () =>
+              context.read<HomeCubit>().selectTab(HomeTab.history),
+          onOpenProfile: () =>
+              context.read<HomeCubit>().selectTab(HomeTab.profile),
           onLogout: () => _confirmLogout(context),
         ),
       ),
@@ -82,12 +85,16 @@ class _HomeShell extends StatelessWidget {
       const ScaffoldMessenger(child: ProfilePage()),
     ];
 
-    return BlocBuilder<HomeCubit, int>(
-      builder: (context, selectedIndex) => Scaffold(
-        body: IndexedStack(index: selectedIndex, children: pages),
+    return BlocBuilder<HomeCubit, HomeTab>(
+      builder: (context, selectedTab) => Scaffold(
+        body: IndexedStack(index: selectedTab.index, children: pages),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: context.read<HomeCubit>().selectTab,
+          selectedIndex: selectedTab.index,
+          onDestinationSelected: (index) {
+            if (index >= 0 && index < HomeTab.values.length) {
+              context.read<HomeCubit>().selectTab(HomeTab.values[index]);
+            }
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -136,13 +143,17 @@ class BerandaContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = context.watch<AuthCubit>().state.user?.displayName;
+    final normalizedName = displayName?.trim() ?? '';
+    final greetingName = normalizedName.isNotEmpty
+        ? normalizedName.split(' ').first
+        : 'Pengguna';
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'ChiliCare',
-          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+        title: Text(
+          'Halo, $greetingName!',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        centerTitle: true,
         actions: [
           IconButton(
             tooltip: 'Logout',
@@ -161,49 +172,71 @@ class BerandaContent extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: Colors.green.shade700,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.eco, color: Colors.white, size: 45),
-                  const SizedBox(height: 15),
-                  const Text(
-                    'Selamat Datang di ChiliCare',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Aplikasi untuk mendeteksi penyakit daun '
-                    'cabai menggunakan MobileNetV2, lalu '
-                    'mengklasifikasikan tingkat keparahannya '
-                    'menggunakan Random Forest melalui backend.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: onStartDetection,
-                      icon: const Icon(Icons.camera_alt),
-                      label: const Text('Mulai Deteksi'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.green.shade800,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x160E3A22),
+                    blurRadius: 16,
+                    offset: Offset(0, 7),
                   ),
                 ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -25,
+                      top: -20,
+                      bottom: -25,
+                      child: Icon(
+                        Icons.eco,
+                        size: 210,
+                        color: Colors.green.shade50,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 8),
+                          Text(
+                            'Mari jaga kesehatan daun cabai bersama ChiliCare.',
+                            style: TextStyle(
+                              color: Colors.green.shade900,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton.tonalIcon(
+                            onPressed: onStartDetection,
+                            icon: const Icon(
+                              Icons.camera_alt_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Mulai Deteksi'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.green.shade800,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 42),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'MobileNetV2 mengenali kondisi daun, Random Forest memperkirakan kelas keparahan, dan ChiliCare menyediakan penjelasan penanganan.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.35,
+                              color: Colors.green.shade900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 

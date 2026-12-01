@@ -5,7 +5,9 @@ import '../cubit/auth_state.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -58,6 +60,17 @@ class _LoginPageState extends State<LoginPage> {
     return BlocBuilder<AuthCubit, AuthState>(
       builder: (context, authState) => Scaffold(
         backgroundColor: Colors.green.shade50,
+        appBar: widget.onBack == null
+            ? null
+            : AppBar(
+                backgroundColor: Colors.green.shade50,
+                title: const Text('Masuk'),
+                leading: IconButton(
+                  tooltip: 'Kembali ke halaman pengenalan',
+                  onPressed: widget.onBack,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+              ),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -65,9 +78,12 @@ class _LoginPageState extends State<LoginPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 450),
                 child: Card(
-                  elevation: 2,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -77,8 +93,8 @@ class _LoginPageState extends State<LoginPage> {
                           Center(
                             child: Image.asset(
                               'assets/images/chilicare_leaf_logo.png',
-                              width: 90,
-                              height: 90,
+                              width: 112,
+                              height: 86,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) {
                                 return Icon(
@@ -96,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
                             'ChiliCare',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: 27,
                               fontWeight: FontWeight.bold,
                               color: Colors.green,
                             ),
@@ -120,7 +136,7 @@ class _LoginPageState extends State<LoginPage> {
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(
-                              labelText: 'Email',
+                              hintText: 'Email',
                               prefixIcon: Icon(Icons.email_outlined),
                               border: OutlineInputBorder(),
                             ),
@@ -146,7 +162,7 @@ class _LoginPageState extends State<LoginPage> {
                             controller: _passwordController,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              hintText: 'Password',
                               prefixIcon: const Icon(Icons.lock_outline),
                               border: const OutlineInputBorder(),
                               suffixIcon: IconButton(

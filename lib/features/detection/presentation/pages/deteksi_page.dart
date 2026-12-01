@@ -186,6 +186,7 @@ class _DeteksiViewState extends State<_DeteksiView> {
   Widget _buildResult({
     required DetectionResult result,
     required bool historySaved,
+    File? image,
   }) {
     final knowledge = result.knowledge;
     final isLowConfidence = result.isLowConfidence;
@@ -205,108 +206,133 @@ class _DeteksiViewState extends State<_DeteksiView> {
 
         // HASIL KLASIFIKASI
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Icon(
-                  isLowConfidence
-                      ? Icons.warning_amber_rounded
-                      : Icons.check_circle,
-                  color: isLowConfidence ? Colors.orange : Colors.green,
-                  size: 45,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (image != null)
+                Image.file(
+                  image,
+                  height: 155,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const SizedBox.shrink(),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Hasil Klasifikasi',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-
-                Text(
-                  isLowConfidence ? 'Prediksi sementara' : 'Penyakit Daun',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 5),
-
-                Text(
-                  _formatDisease(result.diseaseLabel),
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
-                  ),
-                ),
-
-                Text(
-                  'Confidence MobileNetV2: '
-                  '${result.diseaseConfidence.toStringAsFixed(2)}%',
-                ),
-
-                if (isLowConfidence) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.shade50,
-                      borderRadius: BorderRadius.circular(10),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(
+                      isLowConfidence
+                          ? Icons.warning_amber_rounded
+                          : Icons.check_circle,
+                      color: isLowConfidence ? Colors.orange : Colors.green,
+                      size: 45,
                     ),
-                    child: const Text(
-                      'Confidence di bawah 70%. Hasil belum meyakinkan. '
-                      'Ambil foto ulang dengan daun terlihat jelas dan '
-                      'pencahayaan yang cukup; jangan jadikan prediksi ini '
-                      'sebagai diagnosis pasti.',
-                      style: TextStyle(height: 1.45),
-                    ),
-                  ),
-                ],
-
-                const Divider(height: 30),
-
-                if (isLowConfidence)
-                  const Text(
-                    'Tingkat keparahan tidak ditampilkan karena hasil '
-                    'klasifikasi penyakit belum meyakinkan.',
-                    style: TextStyle(color: Colors.orange),
-                  )
-                else ...[
-                  const Text(
-                    'Tingkat Keparahan',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-
-                  if (result.severityLabel == null)
-                    const Text('Estimasi keparahan tidak tersedia.')
-                  else ...[
-                    Text(
-                      result.severityLabel!,
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Hasil Klasifikasi',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: _severityColor(result.severityLabel),
-                        fontSize: 25,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 20),
+
                     Text(
-                      result.isHealthy
-                          ? 'Kondisi sehat: RF tidak dijalankan.'
-                          : 'Estimasi dari Random Forest',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      isLowConfidence ? 'Prediksi sementara' : 'Penyakit Daun',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    if (result.severityConfidence != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Probabilitas kelas dominan: '
-                        '${result.severityConfidence!.toStringAsFixed(1)}%',
+                    const SizedBox(height: 5),
+
+                    Text(
+                      _formatDisease(result.diseaseLabel),
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+
+                    Text(
+                      'Confidence MobileNetV2: '
+                      '${result.diseaseConfidence.toStringAsFixed(2)}%',
+                    ),
+
+                    if (isLowConfidence) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'Confidence di bawah 70%. Hasil belum meyakinkan. '
+                          'Ambil foto ulang dengan daun terlihat jelas dan '
+                          'pencahayaan yang cukup; jangan jadikan prediksi ini '
+                          'sebagai diagnosis pasti.',
+                          style: TextStyle(height: 1.45),
+                        ),
                       ),
                     ],
+
+                    const Divider(height: 30),
+
+                    if (isLowConfidence)
+                      const Text(
+                        'Tingkat keparahan tidak ditampilkan karena hasil '
+                        'klasifikasi penyakit belum meyakinkan.',
+                        style: TextStyle(color: Colors.orange),
+                      )
+                    else ...[
+                      const Text(
+                        'Tingkat Keparahan',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+
+                      if (result.severityLabel == null)
+                        const Text('Estimasi keparahan tidak tersedia.')
+                      else ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _severityColor(
+                                result.severityLabel,
+                              ).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Text(
+                              result.severityLabel!,
+                              style: TextStyle(
+                                color: _severityColor(result.severityLabel),
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          result.isHealthy
+                              ? 'Kondisi sehat: RF tidak dijalankan.'
+                              : 'Estimasi dari Random Forest',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ],
+                    ],
                   ],
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         ),
 
@@ -573,56 +599,88 @@ class _DeteksiViewState extends State<_DeteksiView> {
 
                 const SizedBox(height: 24),
 
-                // PREVIEW FOTO
-                Container(
-                  height: 280,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(16),
+                if (result == null) ...[
+                  // Pemilihan foto hanya ditampilkan sebelum hasil tersedia.
+                  Container(
+                    height: 220,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFC8D2DC)),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: selectedImage != null
+                        ? Image.file(selectedImage, fit: BoxFit.cover)
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.add_photo_alternate_outlined,
+                                size: 54,
+                                color: Colors.blueGrey.shade400,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Unggah foto daun cabai\natau ambil langsung',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(height: 1.4),
+                              ),
+                            ],
+                          ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: selectedImage != null
-                      ? Image.file(selectedImage, fit: BoxFit.contain)
-                      : const Icon(Icons.image, size: 90, color: Colors.grey),
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                // PILIH DARI GALERI
-                ElevatedButton.icon(
-                  onPressed: isLoading
-                      ? null
-                      : () => _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library),
-                  label: const Text('Pilih dari Galeri'),
-                ),
-
-                const SizedBox(height: 10),
-
-                // AMBIL FOTO KAMERA
-                ElevatedButton.icon(
-                  onPressed: isLoading
-                      ? null
-                      : () => _pickImage(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt),
-                  label: const Text('Ambil Foto Kamera'),
-                ),
-
-                const SizedBox(height: 16),
-
-                // TOMBOL DETEKSI
-                ElevatedButton.icon(
-                  onPressed: selectedImage != null && !isLoading
-                      ? () => context.read<ScanCubit>().analyze()
-                      : null,
-                  icon: const Icon(Icons.search),
-                  label: const Text('Deteksi Penyakit'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isLoading
+                              ? null
+                              : () => _pickImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const Text('Galeri'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.green.shade800,
+                            minimumSize: const Size(0, 48),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isLoading
+                              ? null
+                              : () => _pickImage(ImageSource.camera),
+                          icon: const Icon(Icons.camera_alt_outlined),
+                          label: const Text('Kamera'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.green.shade800,
+                            minimumSize: const Size(0, 48),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+
+                  const SizedBox(height: 16),
+
+                  ElevatedButton.icon(
+                    onPressed: selectedImage != null && !isLoading
+                        ? () => context.read<ScanCubit>().analyze()
+                        : null,
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Analisis Daun'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.green.shade700,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 52),
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ],
 
                 // LOADING
                 if (isLoading) ...[
@@ -671,7 +729,25 @@ class _DeteksiViewState extends State<_DeteksiView> {
 
                 // HASIL DETEKSI
                 if (result != null)
-                  _buildResult(result: result, historySaved: historySaved),
+                  _buildResult(
+                    result: result,
+                    historySaved: historySaved,
+                    image: selectedImage,
+                  ),
+
+                if (result != null) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.read<ScanCubit>().reset(),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Deteksi Foto Lain'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.green.shade800,
+                      minimumSize: const Size(0, 48),
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 20),
 

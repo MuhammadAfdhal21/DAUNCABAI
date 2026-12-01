@@ -62,8 +62,8 @@ class _RegisterPageState extends State<RegisterPage> {
       builder: (context, authState) => Scaffold(
         backgroundColor: Colors.green.shade50,
         appBar: AppBar(
-          title: const Text('Registrasi ChiliCare'),
-          backgroundColor: Colors.green.shade100,
+          title: const Text('Buat Akun'),
+          backgroundColor: Colors.green.shade50,
         ),
         body: SafeArea(
           child: Center(
@@ -72,18 +72,26 @@ class _RegisterPageState extends State<RegisterPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 450),
                 child: Card(
-                  elevation: 2,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.person_add_alt_1,
-                            size: 60,
-                            color: Colors.green.shade700,
+                          Image.asset(
+                            'assets/images/chilicare_leaf_logo.png',
+                            height: 76,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.person_add_alt_1,
+                              size: 60,
+                              color: Colors.green.shade700,
+                            ),
                           ),
 
                           const SizedBox(height: 12),

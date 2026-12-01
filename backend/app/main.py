@@ -13,6 +13,7 @@ from .inference import (
     DiseasePrediction,
     InvalidImageError,
     SeverityPrediction,
+    UnsupportedImageContentError,
 )
 from .knowledge_base import generate_explanation, load_knowledge_base
 
@@ -80,6 +81,18 @@ def create_app(
             disease_result = await run_in_threadpool(
                 application.state.predictor.predict_disease, image_bytes
             )
+        except UnsupportedImageContentError as error:
+            logger.info("Foto ditolak oleh pemeriksaan subjek: %s", error)
+            return {
+                "status": "ragu",
+                "disease": "Tidak_Dikenali",
+                "confidence": 0.0,
+                "message": (
+                    "Objek pada foto tidak dikenali sebagai daun cabai, "
+                    "sehingga deteksi tidak dapat dilanjutkan. Unggah foto "
+                    "daun cabai dengan warna dan bentuk daun terlihat jelas."
+                ),
+            }
         except InvalidImageError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
 
@@ -95,8 +108,11 @@ def create_app(
                 {
                     "status": "ragu",
                     "message": (
-                        "Hasil belum cukup meyakinkan. Ambil ulang foto daun "
-                        "dengan pencahayaan baik dan fokus yang jelas."
+                        "Foto belum dapat dikenali sebagai daun cabai, "
+                        "sehingga deteksi tidak dapat dilanjutkan. Jika objek "
+                        "yang diunggah bukan daun cabai, ChiliCare tidak dapat "
+                        "menganalisisnya. Jika ini foto daun cabai, ambil ulang "
+                        "dari jarak dekat dengan fokus dan pencahayaan baik."
                     ),
                 }
             )

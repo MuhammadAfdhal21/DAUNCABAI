@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:dauncabai/features/auth/domain/repositories/auth_repository.dart';
 import 'package:dauncabai/features/auth/domain/usecases/auth_use_cases.dart';
 import 'package:dauncabai/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:dauncabai/features/auth/presentation/cubit/auth_gate_cubit.dart';
 import 'package:dauncabai/features/history/domain/entities/history_entry.dart';
+import 'package:dauncabai/features/history/domain/entities/history_draft.dart';
 import 'package:dauncabai/features/history/domain/repositories/history_repository.dart';
 import 'package:dauncabai/features/history/domain/usecases/history_use_cases.dart';
 import 'package:dauncabai/features/history/presentation/cubit/history_cubit.dart';
 import 'package:dauncabai/features/history/presentation/cubit/history_state.dart';
 import 'package:dauncabai/features/home/presentation/cubit/home_cubit.dart';
+import 'package:dauncabai/features/home/presentation/cubit/welcome_cubit.dart';
 import 'package:dauncabai/features/auth/domain/entities/auth_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,15 +125,33 @@ void main() {
     });
   });
 
-  test('HomeCubit accepts valid tabs and ignores invalid tabs', () {
+  test('HomeCubit selects a typed tab', () async {
     final cubit = HomeCubit();
-    cubit.selectTab(2);
-    expect(cubit.state, 2);
-    cubit.selectTab(4);
-    expect(cubit.state, 2);
-    cubit.selectTab(-1);
-    expect(cubit.state, 2);
-    cubit.close();
+    cubit.selectTab(HomeTab.history);
+    expect(cubit.state, HomeTab.history);
+    await cubit.close();
+  });
+
+  test('AuthGateCubit switches between welcome and login screens', () async {
+    final cubit = AuthGateCubit();
+    expect(cubit.state, AuthGateScreen.welcome);
+    cubit.showLogin();
+    expect(cubit.state, AuthGateScreen.login);
+    cubit.showWelcome();
+    expect(cubit.state, AuthGateScreen.welcome);
+    await cubit.close();
+  });
+
+  test('WelcomeCubit advances and ignores out of range pages', () async {
+    final cubit = WelcomeCubit();
+    expect(cubit.state, WelcomeSlide.brand);
+    cubit.nextPage();
+    expect(cubit.state, WelcomeSlide.features);
+    cubit.nextPage();
+    expect(cubit.state, WelcomeSlide.features);
+    cubit.setPage(-1);
+    expect(cubit.state, WelcomeSlide.features);
+    await cubit.close();
   });
 }
 
@@ -177,6 +198,8 @@ class _FakeHistoryRepository implements HistoryRepository {
 
   @override
   Stream<List<HistoryEntry>> watch() => events;
+  @override
+  Future<void> save(HistoryDraft entry) async {}
   @override
   Future<void> delete(String id) async {
     if (failure case final error?) throw error;

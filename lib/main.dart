@@ -8,9 +8,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'firebase_options.dart';
 import 'core/di/injection_container.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
+import 'features/auth/presentation/cubit/auth_gate_cubit.dart';
 import 'features/auth/presentation/cubit/auth_state.dart';
 import 'features/auth/presentation/pages/login_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
+import 'features/home/presentation/pages/welcome_intro_page.dart';
+import 'features/home/presentation/cubit/welcome_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,7 +62,75 @@ class ChiliApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'ChiliCare',
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF188038),
+            surface: const Color(0xFFFAFCF9),
+          ),
+          scaffoldBackgroundColor: const Color(0xFFFAFCF9),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFFAFCF9),
+            foregroundColor: Color(0xFF173E2B),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            centerTitle: false,
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 1,
+            shadowColor: const Color(0x1A17442F),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: Color(0xFFE6EEE6)),
+            ),
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 15,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFDCE7DD)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFDCE7DD)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(
+                color: Color(0xFF188038),
+                width: 1.5,
+              ),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF188038),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
+            ),
+          ),
+          navigationBarTheme: NavigationBarThemeData(
+            backgroundColor: Colors.white,
+            indicatorColor: const Color(0xFFDFF2D8),
+            elevation: 8,
+            labelTextStyle: WidgetStateProperty.resolveWith((states) {
+              final selected = states.contains(WidgetState.selected);
+              return TextStyle(
+                fontSize: 11,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected
+                    ? const Color(0xFF187538)
+                    : const Color(0xFF66736A),
+              );
+            }),
+          ),
           useMaterial3: true,
         ),
         home: const AuthGate(),
@@ -73,8 +144,21 @@ class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<AuthCubit, AuthState>(
+  Widget build(BuildContext context) => BlocProvider<AuthGateCubit>(
+    create: (_) => AuthGateCubit(),
+    child: const _AuthGateView(),
+  );
+}
+
+class _AuthGateView extends StatelessWidget {
+  const _AuthGateView();
+
+  @override
+  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthState>(
+    listener: (context, state) {
+      if (state.user != null) context.read<AuthGateCubit>().showWelcome();
+    },
+    child: BlocBuilder<AuthCubit, AuthState>(
       builder: (context, authState) {
         if (!authState.initialized) {
           return const Scaffold(
@@ -85,11 +169,20 @@ class AuthGate extends StatelessWidget {
         final user = authState.user;
 
         if (user == null) {
-          return const LoginPage();
+          if (context.watch<AuthGateCubit>().state == AuthGateScreen.login) {
+            return LoginPage(onBack: context.read<AuthGateCubit>().showWelcome);
+          }
+
+          return BlocProvider<WelcomeCubit>(
+            create: (_) => WelcomeCubit(),
+            child: WelcomeIntroPage(
+              onStartDetection: context.read<AuthGateCubit>().showLogin,
+            ),
+          );
         }
 
         return const HomePage();
       },
-    );
-  }
+    ),
+  );
 }

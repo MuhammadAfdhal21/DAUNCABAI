@@ -1,8 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class HomeCubit extends Cubit<int> {
-  HomeCubit() : super(0);
-  void selectTab(int index) {
-    if (index >= 0 && index < 4) emit(index);
+enum HomeTab { home, detection, history, profile }
+
+class HomeCubit extends Cubit<HomeTab> {
+  HomeCubit() : super(HomeTab.home);
+
+  void selectTab(HomeTab tab) {
+    if (tab != state) emit(tab);
   }
 }

@@ -29,7 +29,6 @@ HASIL KLASIFIKASI
 Penyakit: ${knowledge.condition} (${prediction.diseaseLabel})
 Confidence penyakit: ${prediction.diseaseConfidence.toStringAsFixed(2)}%
 Keparahan dominan Random Forest: $severity
-Probabilitas kelas dominan: ${prediction.severityConfidence?.toStringAsFixed(2) ?? '100.00'}%
 
 KNOWLEDGE BASE
 Penyebab: ${knowledge.cause}

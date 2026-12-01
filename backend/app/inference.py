@@ -31,9 +31,14 @@ SEVERITY_RESPONSE_CLASSES = ("Sehat", "Ringan", "Sedang", "Berat")
 IMAGE_SIZE = (224, 224)
 EMBEDDING_SIZE = 1280
 FEATURE_COUNT = EMBEDDING_SIZE + len(DISEASE_CLASSES)
+MIN_LEAF_LIKE_COLOR_RATIO = 0.025
 
 
 class InvalidImageError(ValueError):
+    pass
+
+
+class UnsupportedImageContentError(ValueError):
     pass
 
 
@@ -62,8 +67,25 @@ def preprocess_image(image_bytes: bytes) -> np.ndarray:
     try:
         with Image.open(BytesIO(image_bytes)) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
+            hsv = np.asarray(image.convert("HSV"), dtype=np.uint8)
+            hue = hsv[:, :, 0]
+            saturation = hsv[:, :, 1]
+            value = hsv[:, :, 2]
+            leaf_like_pixels = (
+                (hue >= 26)
+                & (hue <= 105)
+                & (saturation >= 55)
+                & (value >= 40)
+            )
+            leaf_like_ratio = float(np.mean(leaf_like_pixels))
+            if leaf_like_ratio < MIN_LEAF_LIKE_COLOR_RATIO:
+                raise UnsupportedImageContentError(
+                    "Foto belum menunjukkan ciri visual daun cabai yang cukup."
+                )
             image = image.resize(IMAGE_SIZE)
             pixels = np.asarray(image, dtype=np.float32)
+    except UnsupportedImageContentError:
+        raise
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise InvalidImageError(
             "File tidak dapat dibaca sebagai gambar yang didukung."

@@ -165,7 +165,7 @@ Future<void> configureDependencies() async {
   if (!sl.isRegistered<DetectionHistoryRepository>()) {
     sl.registerLazySingleton<DetectionHistoryRepository>(
       () => DetectionHistoryRepositoryImpl(
-        historyService: sl<HistoryDataSource>(),
+        historyRepository: sl<HistoryRepository>(),
       ),
     );
   }

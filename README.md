@@ -82,7 +82,10 @@ replace it with a Firebase AI Logic response when Firebase AI is enabled and
 App Check is configured; if generation fails, the fallback remains available.
 
 When confidence is below 70%, return `status: "ragu"` and a user-facing
-`message`; the app shows that message and does not continue to severity or
-recommendation output. `severity_probs` contains only the dominant severity
-label and its probability. Confidence can be returned as a fraction (`0.92`)
-or percentage (`92`).
+`message`; the app says the photo could not be recognized as a chili leaf and
+does not continue to severity, recommendation, or history saving. This uses
+the classifier confidence and a preliminary leaf-color screen as rejection
+heuristics. The model has no separate non-chili-leaf class, so green non-leaf
+objects may still require a dedicated out-of-scope detector.
+`severity_probs` contains only the dominant severity label and its probability.
+Confidence can be returned as a fraction (`0.92`) or percentage (`92`).

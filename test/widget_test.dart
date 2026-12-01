@@ -40,7 +40,7 @@ void main() {
   });
 
   testWidgets(
-    'menampilkan halaman login ketika pengguna belum login',
+    'menampilkan pengenalan sebelum login diminta untuk deteksi',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         ChiliApp(
@@ -50,7 +50,18 @@ void main() {
 
       await tester.pump();
 
-      expect(find.text('ChiliCare'), findsOneWidget);
+      expect(
+        find.text('Deteksi & Penanganan\nPenyakit Daun Cabai'),
+        findsOneWidget,
+      );
+      expect(find.text('Mulai Sekarang'), findsNothing);
+
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mulai Sekarang'), findsOneWidget);
+
+      await tester.tap(find.text('Mulai Sekarang'));
+      await tester.pumpAndSettle();
       expect(find.text('Masuk ke akun ChiliCare'), findsOneWidget);
       expect(find.text('Login'), findsOneWidget);
       expect(find.text('Daftar'), findsOneWidget);
