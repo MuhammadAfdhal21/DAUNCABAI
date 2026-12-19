@@ -50,6 +50,6 @@ appcheck_debug.json
 /android/app/release
 
 # Android release signing secrets
+*.jks
+*.keystore
 /android/key.properties
-/android/app/*.jks
-/android/app/*.keystore
