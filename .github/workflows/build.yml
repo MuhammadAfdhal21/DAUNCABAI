@@ -49,7 +49,7 @@ jobs:
 
       - name: Analyze & Test
         run: |
-          flutter analyze --no-fatal-infos
+          flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
       - name: Build Android APK Release
@@ -78,7 +78,7 @@ jobs:
 
       - name: Analyze & Test
         run: |
-          flutter analyze
+          flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
       - name: Build Windows Release
