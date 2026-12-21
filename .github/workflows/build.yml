@@ -68,7 +68,14 @@ jobs:
           flutter test
 
       - name: Build Android APK Release
-        run: flutter build apk --release
+        env:
+          CHILICARE_API_BASE_URL: ${{ secrets.CHILICARE_API_BASE_URL }}
+        run: |
+          if [ -n "$CHILICARE_API_BASE_URL" ]; then
+            flutter build apk --release --dart-define=CHILICARE_API_BASE_URL="$CHILICARE_API_BASE_URL"
+          else
+            flutter build apk --release
+          fi
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
@@ -97,7 +104,15 @@ jobs:
           flutter test
 
       - name: Build Windows Release
-        run: flutter build windows --release
+        env:
+          CHILICARE_API_BASE_URL: ${{ secrets.CHILICARE_API_BASE_URL }}
+        shell: pwsh
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:CHILICARE_API_BASE_URL)) {
+            flutter build windows --release --dart-define="CHILICARE_API_BASE_URL=$env:CHILICARE_API_BASE_URL"
+          } else {
+            flutter build windows --release
+          }
 
       - name: Package Windows Release ZIP
         shell: pwsh
