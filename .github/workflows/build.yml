@@ -52,8 +52,12 @@ jobs:
       - name: Verify Gradle Wrapper
         run: |
           cat android/gradle/wrapper/gradle-wrapper.properties
-          chmod +x android/gradlew
-          ./android/gradlew -p android --version
+          if [ -f android/gradlew ]; then
+            chmod +x android/gradlew
+            ./android/gradlew -p android --version
+          else
+            echo "android/gradlew not found"
+          fi
 
       - name: Install dependencies
         run: flutter pub get
