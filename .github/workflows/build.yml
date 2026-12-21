@@ -27,7 +27,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+          cache: false
 
       - name: Decode Android Keystore & create key.properties
         env:
@@ -40,13 +40,20 @@ jobs:
             echo "Missing one or more Android signing secrets."
             exit 1
           fi
+          mkdir -p android/app
           echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/upload-keystore.jks
           cat <<EOF > android/key.properties
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=upload-keystore.jks
+          storeFile=app/upload-keystore.jks
           EOF
+
+      - name: Verify Gradle Wrapper
+        run: |
+          cat android/gradle/wrapper/gradle-wrapper.properties
+          chmod +x android/gradlew
+          ./android/gradlew -p android --version
 
       - name: Install dependencies
         run: flutter pub get
@@ -75,7 +82,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+          cache: false
 
       - name: Install dependencies
         run: flutter pub get
